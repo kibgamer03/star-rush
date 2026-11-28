@@ -886,7 +886,7 @@ function render(dt){
 
 // ══════════════ ONLINE LEADERBOARD (Firebase Firestore, REST) ══════════════
 // Заполни эти две строки данными из Firebase (см. инструкцию). Пока пусто — игра работает как раньше, без топа.
-const FIREBASE = { apiKey: '', projectId: '' };
+const FIREBASE = { apiKey: 'AIzaSyC7MwCmyyU0pjdXJnHXbQD2eQ51Wver5nM', projectId: 'star-rush-18bb7' };
 const LB_ON = !!(FIREBASE.apiKey && FIREBASE.projectId);
 const FS = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;
 let nick = '', submitted = false, lbMode = 'classic';
