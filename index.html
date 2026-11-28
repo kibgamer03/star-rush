@@ -228,6 +228,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
 .theme-desc{font-size:11px;line-height:1.45;padding:0 12px 12px;text-align:center;background:rgba(var(--pn),.9);color:rgba(var(--mt),.75);}
 .theme-card.on{border-color:var(--cyan);box-shadow:0 0 0 2px rgba(var(--ac),.35);}
 .theme-card.on::after{content:'✔';position:absolute;top:8px;right:12px;font-size:16px;color:#fff;text-shadow:0 1px 3px #000;}
+.lang-sw{display:flex;border:1px solid rgba(var(--ac),.3);border-radius:30px;overflow:hidden;}
+.lang-b{flex:1;padding:10px 0;font-family:var(--fh);font-size:12px;letter-spacing:3px;background:transparent;color:rgba(var(--ac),.8);border:0;cursor:pointer;}
+.lang-b.on{background:var(--cyan);color:var(--btn-tx);font-weight:700;}
 .btn-danger{color:var(--pink) !important;border-color:rgba(255,45,120,.55) !important;}
 .btn-danger.armed{background:var(--pink) !important;color:#fff !important;}
 </style>
@@ -330,6 +333,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
   <button class="btn btn-ghost back-top" onclick="closeSettings()">← Назад</button>
   <div class="panel-title" style="color:var(--cyan)">⚙️ Настройки</div>
   <div class="set-sec">
+    <div class="set-h">Язык / Language</div>
+    <div class="lang-sw"><button class="lang-b" id="langRU">RUS</button><button class="lang-b" id="langEN">ENG</button></div>
+  </div>
+  <div class="set-sec">
     <div class="set-h">Звук</div>
     <button class="btn btn-ghost" id="muteBtn"></button>
   </div>
@@ -363,6 +370,29 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
 
 <script>
 const $ = id => document.getElementById(id);
+const EN = {"30 секунд — поймай как можно больше звёзд": "30 seconds — catch as many stars as you can", "10 уровней — каждый быстрее предыдущего": "10 levels — each one faster than the last", "Бесконечная игра — пока не ошибёшься 5 раз": "Endless play — until you slip up 5 times", "10 секунд хаоса — только быстрые выживают": "10 seconds of chaos — only the quick survive", "Громи боссов — у каждого следующего больше HP": "Smash bosses — each one has more HP", "45 секунд, одинаковое поле для всех игроков дня": "45 seconds, the same field for all players today", "Без таймера и бомб — просто лови звёзды": "No timer, no bombs — just catch stars", "Звёзды падают вниз — пропустишь 5 раз и конец": "Stars fall down — miss 5 and it is over", "Неон": "Neon", "Тёмный космос с неоновым свечением. Классический вид игры.": "Dark space with neon glow. The classic look.", "Космос": "Space", "Настоящее фото туманности Киля (NASA / ESA / Hubble) на фоне. Фото: Wikimedia Commons.": "A real photo of the Carina Nebula (NASA / ESA / Hubble) as the background. Photo: Wikimedia Commons.", "Минимализм": "Minimal", "Светлый чистый интерфейс без свечения и лишних эффектов.": "A light, clean interface without glow or extra effects.", "Бумага": "Paper", "Тетрадный лист: линейки, бумажная текстура и рукописный шрифт.": "Notebook page: ruled lines, paper texture and a handwritten font.", "Ретро": "Retro", "Зелёный терминал со сканлайнами и моноширинным шрифтом.": "Green terminal with scanlines and a monospace font.", "Первый шаг": "First step", "Сыграй первую партию": "Play your first game", "Ветеран": "Veteran", "Сыграй 25 партий": "Play 25 games", "Звёздочёт": "Stargazer", "Поймай 100 объектов": "Catch 100 objects", "Охотник": "Hunter", "Поймай 1000 объектов": "Catch 1000 objects", "Комбо x8": "Combo x8", "Достигни комбо x8": "Reach combo x8", "Полтинник": "Half a hundred", "Набери 50 очков за одну партию": "Score 50 points in one game", "Сотня": "Hundred", "Набери 100 очков за одну партию": "Score 100 points in one game", "Легенда": "Legend", "Набери 200 очков за одну партию": "Score 200 points in one game", "Чистые руки": "Clean hands", "Поймай 20 объектов за партию без единой бомбы": "Catch 20 objects in a game without a single bomb", "Ювелир": "Jeweler", "Поймай 25 кристаллов": "Catch 25 crystals", "Мастер бонусов": "Bonus master", "Подбери 15 бонусов (🌟 ❄️ 🧲 🛡️)": "Collect 15 bonuses (🌟 ❄️ 🧲 🛡️)", "Охотник на боссов": "Boss hunter", "Победи босса в Boss Fight": "Defeat a boss in Boss Fight", "Гроза боссов": "Boss slayer", "Победи 3 боссов за одну игру": "Defeat 3 bosses in one game", "Космонавт": "Cosmonaut", "Дойди до 5 уровня в Levels": "Reach level 5 in Levels", "Покоритель галактики": "Galaxy conqueror", "Пройди все 10 уровней в Levels": "Clear all 10 levels in Levels", "Постоянство": "Consistency", "Сыграй в Daily в 3 разных дня": "Play Daily on 3 different days", "Молния": "Lightning", "Набери 40 очков в Blitz": "Score 40 points in Blitz", "Бессмертный": "Immortal", "Набери 100 очков в Infinite": "Score 100 points in Infinite", "Выживший": "Survivor", "Набери 60 очков в Survival": "Score 60 points in Survival", "Дзен": "Zen", "Сыграй 5 партий в Zen": "Play 5 games in Zen", "В топе": "On the board", "Отправь результат в онлайн-топ": "Submit a result to the online leaderboard", "Выбери режим и лови звёзды": "Pick a mode and catch the stars", "🏆 ТОП": "🏆 TOP", "⏸ Пауза": "⏸ Pause", "← Меню": "← Menu", "Пауза": "Paused", "Esc или P — продолжить": "Esc or P — resume", "Продолжить": "Resume", "Заново": "Restart", "Завершить игру": "End game", "Меню": "Menu", "Игра окончена": "Game over", "🎉 НОВЫЙ РЕКОРД!": "🎉 NEW RECORD!", "Войти через Google": "Sign in with Google", "Играть снова": "Play again", "🏆 Топ": "🏆 Top", "🏆 Топ игроков": "🏆 Top players", "Нажми на игрока, чтобы открыть его профиль": "Tap a player to open their profile", "👤 Мой профиль": "👤 My profile", "Назад": "Back", "← Назад": "← Back", "Гость": "Guest", "Выбери аватарку": "Choose an avatar", "🔑 Войти через Google": "🔑 Sign in with Google", "Достижения": "Achievements", "⚙️ Настройки": "⚙️ Settings", "Звук": "Sound", "Стиль оформления": "Theme", "Фон «Космос»: туманность Киля, NASA / ESA / Hubble SM4 ERO Team (Wikimedia Commons).": "Space background: Carina Nebula, NASA / ESA / Hubble SM4 ERO Team (Wikimedia Commons).", "Аккаунт": "Account", "Данные": "Data", "🗑 Удалить профиль": "🗑 Delete profile", "Удалит прогресс, достижения и рекорды на этом устройстве. Если ты вошёл через Google, то ещё и онлайн-профиль и твои результаты в топе. Это нельзя отменить.": "Deletes progress, achievements and records on this device. If you are signed in with Google, it also deletes your online profile and your leaderboard results. This cannot be undone.", "Уровень пройден!": "Level complete!", "Скорость увеличена": "Speed increased", "Продолжить →": "Continue →", "🔇 Звук выключен": "🔇 Sound off", "🔊 Звук включён": "🔊 Sound on", "Удаляю…": "Deleting…", "⚠️ Нажми ещё раз — удалить всё": "⚠️ Tap again — delete everything", "⚠️ Данные на устройстве удалены, но онлайн-часть удалить не удалось. Проверь правила Firestore (нужен delete).": "⚠️ Local data deleted, but the online part could not be removed. Check your Firestore rules (delete is required).", "✅ Профиль удалён": "✅ Profile deleted", "Выйти из аккаунта": "Sign out of", "x2 ОЧКИ!": "x2 POINTS!", "ЗАМОРОЗКА!": "FREEZE!", "МАГНИТ!": "MAGNET!", "ЩИТ!": "SHIELD!", "🛡️ БЛОК!": "🛡️ BLOCKED!", "с": "s", "BOSS УНИЧТОЖЕН +": "BOSS DESTROYED +", "-❤ пропуск": "-❤ missed", "ЗАМОРОЗКА": "FREEZE", "МАГНИТ": "MAGNET", "ЩИТ": "SHIELD", "Уровень": "Level", "Объекты появляются быстрее!": "Objects appear faster!", "Бомб стало больше! Будь осторожен!": "More bombs! Be careful!", "Максимальная сложность! Ты мастер!": "Maximum difficulty! You are a master!", "🏆 Победа!": "🏆 Victory!", "Рекорд": "Record", "Режим": "Mode", "Поймано": "Caught", "Точность": "Accuracy", "Макс. комбо": "Max combo", "Боссов": "Bosses", "Бомб": "Bombs", "🏆 Достижение:": "🏆 Achievement:", "Новая аватарка:": "New avatar:", "🚫 Результат не засчитан: античит заметил подозрительную игру.": "🚫 Result not counted: the anti-cheat spotted suspicious play.", "📅 Возвращайся завтра — будет новое поле!": "📅 Come back tomorrow — a new field awaits!", "🏆 Легенда! Невероятный результат!": "🏆 Legend! Incredible result!", "🌟 Отлично! Ты настоящий охотник звёзд!": "🌟 Great! A true star hunter!", "✨ Хорошо! Ещё немного практики!": "✨ Nice! A bit more practice!", "🚀 Начало пути. Попробуй ещё раз!": "🚀 Just the beginning. Try again!", "🚫 В топ не отправлено": "🚫 Not sent to the leaderboard", "Войди через Google, чтобы попасть в топ": "Sign in with Google to get on the leaderboard", "Аватарка выбрана. В топе обновится после следующего отправленного результата.": "Avatar selected. It will update on the leaderboard after your next submitted result.", "🔒 Откроется за достижение": "🔒 Unlocks with achievement", "Партий:": "Games:", "Поймано:": "Caught:", "Достижения:": "Achievements:", "Загрузка…": "Loading…", "⚠️ Профиль недоступен": "⚠️ Profile unavailable", "ГОСТЬ": "GUEST", "🚪 Выйти из аккаунта": "🚪 Sign out", "Ты вошёл как": "You are signed in as", "Выход не удаляет профиль: прогресс останется на устройстве и в аккаунте.": "Signing out does not delete your profile: progress stays on the device and in the account.", "Ты играешь как гость. Войди через Google, чтобы попасть в топ и сохранять профиль онлайн.": "You are playing as a guest. Sign in with Google to join the leaderboard and save your profile online.", "Вход недоступен: не загрузился Google. Проверь интернет и обнови страницу.": "Sign-in unavailable: Google failed to load. Check your connection and refresh the page.", "Не удалось войти: ": "Could not sign in: ", "Отправляю результат…": "Submitting result…", "🏆 Твой рекорд в топе: ": "🏆 Your leaderboard record: ", "✅ Результат в топе!": "✅ Result is on the leaderboard!", "⚠️ Не удалось отправить (": "⚠️ Could not submit (", "ошибка": "error", "ИГРОК ДНЯ": "PLAYER OF THE DAY", "Место свободно": "Spot is free", "Сыграй во всех режимах и займи его!": "Play every mode and take it!", "Средний счёт: ": "Average score: ", " · режимов: ": " · modes: ", "Рейтинг": "Rating", "Рейтинг дня — средний лучший счёт за сегодня по всем": "Daily rating — average best score today across all", "режимам (несыгранный режим = 0). Сбрасывается каждый день.": "modes (an unplayed mode counts as 0). Resets every day.", "Пока никого. Стань первым! 🚀": "Nobody yet. Be the first! 🚀", "⚠️ Не удалось загрузить топ": "⚠️ Could not load the leaderboard"};
+let lang = 'ru'; try{ lang = localStorage.getItem('srLang')==='en' ? 'en' : 'ru'; }catch(e){}
+function tr(s){ return (lang==='en' && EN[s]!==undefined) ? EN[s] : s; }
+const trOrig = new WeakMap();
+function trDom(root){
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while(n = w.nextNode()){
+    const pt = n.parentNode && n.parentNode.tagName; if(pt==='SCRIPT' || pt==='STYLE') continue;
+    let o = trOrig.get(n);
+    if(o===undefined){ if(EN[n.nodeValue.trim()]===undefined) continue; o = n.nodeValue; trOrig.set(n,o); }
+    const k = o.trim();
+    n.nodeValue = lang==='en' ? o.replace(k,EN[k]) : o;
+  }
+}
+function setLang(l){
+  lang = l==='en' ? 'en' : 'ru';
+  try{ localStorage.setItem('srLang',lang); }catch(e){}
+  document.documentElement.lang = lang;
+  trDom(document.body);
+  buildMenu(); renderThemeGrid(); refreshMute(); refreshNickBtn(); resetDel();
+  $('pauseHint').textContent = tr('Esc или P — продолжить');
+  $('langRU').classList.toggle('on',lang==='ru'); $('langEN').classList.toggle('on',lang==='en');
+}
 const canvas = $('game'), ctx = canvas.getContext('2d');
 let W = 0, H = 0;
 
@@ -436,7 +466,7 @@ function renderThemeGrid(){
   for(const [id,t] of Object.entries(THEMES)){
     const d = document.createElement('div');
     d.className = 'theme-card'+(id===theme?' on':'');
-    d.innerHTML = `<div class="theme-prev" style="background:${t.prev};background-size:cover;background-position:center;color:${t.tx}"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/${TH_CP[id]}/512.webp" alt="${t.icon}" onerror="this.replaceWith(document.createTextNode('${t.icon}'))"></div><div class="theme-name">${t.name}</div><div class="theme-desc">${t.desc}</div>`;
+    d.innerHTML = `<div class="theme-prev" style="background:${t.prev};background-size:cover;background-position:center;color:${t.tx}"><img src="https://fonts.gstatic.com/s/e/notoemoji/latest/${TH_CP[id]}/512.webp" alt="${t.icon}" onerror="this.replaceWith(document.createTextNode('${t.icon}'))"></div><div class="theme-name">${tr(t.name)}</div><div class="theme-desc">${tr(t.desc)}</div>`;
     d.onclick = ()=>applyTheme(id);
     g.appendChild(d);
   }
@@ -445,16 +475,16 @@ function openSettings(){ hide('menuScreen'); show('setPanel'); $('setMsg').textC
 function closeSettings(){ hide('setPanel'); show('menuScreen'); }
 
 let delArmed = false, delT = null;
-function resetDel(){ delArmed = false; clearTimeout(delT); const b = $('delBtn'); b.classList.remove('armed'); b.textContent = '🗑 Удалить профиль'; }
+function resetDel(){ delArmed = false; clearTimeout(delT); const b = $('delBtn'); b.classList.remove('armed'); b.textContent = tr('🗑 Удалить профиль'); }
 $('delBtn').onclick = async ()=>{
   if(!delArmed){
-    delArmed = true; const b = $('delBtn'); b.classList.add('armed'); b.textContent = '⚠️ Нажми ещё раз — удалить всё';
+    delArmed = true; const b = $('delBtn'); b.classList.add('armed'); b.textContent = tr('⚠️ Нажми ещё раз — удалить всё');
     delT = setTimeout(resetDel, 4000); return;
   }
   resetDel(); await deleteProfile();
 };
 async function deleteProfile(){
-  const msg = $('setMsg'); msg.textContent = 'Удаляю…';
+  const msg = $('setMsg'); msg.textContent = tr('Удаляю…');
   clearTimeout(syncT); profSynced = false;
   let err = false;
   if(LB_ON && gUser && window.srAuth){
@@ -473,11 +503,11 @@ async function deleteProfile(){
   topCache = {};
   if(window.srAuth && gUser){ try{ await srAuth.signOut(); }catch(e){} }
   refreshNickBtn(); buildMenu();
-  msg.textContent = err ? '⚠️ Данные на устройстве удалены, но онлайн-часть удалить не удалось. Проверь правила Firestore (нужен delete).' : '✅ Профиль удалён';
+  msg.textContent = err ? tr('⚠️ Данные на устройстве удалены, но онлайн-часть удалить не удалось. Проверь правила Firestore (нужен delete).') : tr('✅ Профиль удалён');
 }
 function authAction(){
   if(!gUser) googleSignIn();
-  else if(confirm('Выйти из аккаунта '+playerName()+'?')) srAuth.signOut();
+  else if(confirm(tr('Выйти из аккаунта')+' '+playerName()+'?')) srAuth.signOut();
 }
 
 try { Object.assign(best, JSON.parse(localStorage.getItem('srBest') || '{}')); } catch(e) {}
@@ -533,7 +563,7 @@ function sfx(k){
     case 'over':  [392,330,262,196].forEach((f,i)=>tone(f,.22,'triangle',.12,0,i*.12)); break;
   }
 }
-function refreshMute(){ $('muteBtn').textContent = muted ? '🔇 Звук выключен' : '🔊 Звук включён'; }
+function refreshMute(){ $('muteBtn').textContent = muted ? tr('🔇 Звук выключен') : tr('🔊 Звук включён'); }
 $('muteBtn').onclick = ()=>{ muted=!muted; try{localStorage.setItem('srMute',muted?'1':'0');}catch(e){} refreshMute(); if(!muted) sfx('power'); };
 
 function buildMenu(){
@@ -544,7 +574,7 @@ function buildMenu(){
     d.className = 'mode-card'; d.style.setProperty('--c', m.c);
     d.innerHTML = `<div class="mode-icon">${m.icon}</div>
       <div class="mode-info"><div class="mode-name">${m.name}</div>
-      <div class="mode-desc">${m.desc}</div><div class="mode-best">🏆 ${b}</div></div>
+      <div class="mode-desc">${tr(m.desc)}</div><div class="mode-best">🏆 ${b}</div></div>
       <div class="mode-badge">${m.badge}</div>`;
     d.onclick = ()=>launchMode(id);
     box.appendChild(d);
@@ -587,7 +617,7 @@ function restartGame(){
     $('lvCard').style.display = ''; $('lvLabel').textContent = 'Boss';
   }
   show('canvasWrap'); show('hud'); show('bar'); show('fxRow');
-  $('pauseHint').textContent = 'Esc или P — продолжить';
+  $('pauseHint').textContent = tr('Esc или P — продолжить');
   state = 'play'; lastTime = performance.now();
   if(mode==='boss') setTimeout(()=>{ if(state==='play') announce('BOSS FIGHT','#00ff88'); },200);
   updateHUD(true);
@@ -658,10 +688,10 @@ function updateHUD(force){
   if(mode==='boss') setT('lv', bossNum+1);
   if(mode==='infinite'||mode==='survival') setT('livv', '❤'.repeat(lives)+'🖤'.repeat(Math.max(0,5-lives)));
   let h = '';
-  if(fx.x2>0)     h += `<div class="fx-chip" style="color:#fff27a">🌟 x2 · ${Math.ceil(fx.x2)}с</div>`;
-  if(fx.freeze>0) h += `<div class="fx-chip" style="color:#7dd3fc">❄️ ЗАМОРОЗКА · ${Math.ceil(fx.freeze)}с</div>`;
-  if(fx.magnet>0) h += `<div class="fx-chip" style="color:#ff6bd6">🧲 МАГНИТ · ${Math.ceil(fx.magnet)}с</div>`;
-  if(fx.shield>0) h += `<div class="fx-chip" style="color:#4da3ff">🛡️ ЩИТ</div>`;
+  if(fx.x2>0)     h += `<div class="fx-chip" style="color:#fff27a">🌟 x2 · ${Math.ceil(fx.x2)}${tr('с')}</div>`;
+  if(fx.freeze>0) h += `<div class="fx-chip" style="color:#7dd3fc">❄️ ${tr('ЗАМОРОЗКА')} · ${Math.ceil(fx.freeze)}${tr('с')}</div>`;
+  if(fx.magnet>0) h += `<div class="fx-chip" style="color:#ff6bd6">🧲 ${tr('МАГНИТ')} · ${Math.ceil(fx.magnet)}${tr('с')}</div>`;
+  if(fx.shield>0) h += `<div class="fx-chip" style="color:#4da3ff">🛡️ ${tr('ЩИТ')}</div>`;
   if(cache.fx!==h){ cache.fx=h; $('fxRow').innerHTML=h; }
 }
 function updateXP(){
@@ -749,21 +779,21 @@ function collect(o,x,y){
   if(o.kind==='gem') stats.gems++;
   switch(o.kind){
     case 'bomb':
-      if(fx.shield>0){ fx.shield = 0; popText(x,y,'🛡️ БЛОК!','#4da3ff'); flashScreen('rgba(77,163,255,.3)'); sfx('power'); vib(30); return; }
+      if(fx.shield>0){ fx.shield = 0; popText(x,y,tr('🛡️ БЛОК!'),'#4da3ff'); flashScreen('rgba(77,163,255,.3)'); sfx('power'); vib(30); return; }
       score = Math.max(0,score-5); combo = 1; comboTimer = 0; stats.bombs++;
       popText(x,y,'-5 💣','#ff2d78'); flashScreen('rgba(255,45,120,.35)'); shake = 10; shakeScore(); sfx('bomb'); vib(90);
       if(mode==='infinite'||mode==='survival'){ lives = Math.max(0,lives-1); if(lives<=0){ endGame(); return; } }
       return;
     case 'heart': lives = Math.min(5,lives+1); popText(x,y,'+❤','#ff2d78'); sfx('power'); return;
-    case 'gold': fx.x2 = 8; popText(x,y,'x2 ОЧКИ!','#fff27a'); sfx('power'); vib(30); return;
-    case 'freeze': fx.freeze = 4; popText(x,y,'ЗАМОРОЗКА!','#7dd3fc'); sfx('power'); vib(30); return;
-    case 'magnet': fx.magnet = 6; popText(x,y,'МАГНИТ!','#ff6bd6'); sfx('power'); vib(30); return;
-    case 'shield': fx.shield = 1; popText(x,y,'ЩИТ!','#4da3ff'); sfx('power'); vib(30); return;
+    case 'gold': fx.x2 = 8; popText(x,y,tr('x2 ОЧКИ!'),'#fff27a'); sfx('power'); vib(30); return;
+    case 'freeze': fx.freeze = 4; popText(x,y,tr('ЗАМОРОЗКА!'),'#7dd3fc'); sfx('power'); vib(30); return;
+    case 'magnet': fx.magnet = 6; popText(x,y,tr('МАГНИТ!'),'#ff6bd6'); sfx('power'); vib(30); return;
+    case 'shield': fx.shield = 1; popText(x,y,tr('ЩИТ!'),'#4da3ff'); sfx('power'); vib(30); return;
   }
   const gained = o.pts*combo*(fx.x2>0?2:1);
   score += gained; stats.hits++;
   if(score>(best[key()]||0)){ best[key()] = score; saveBest(); }
-  if(o.time>0 && isFinite(timeLeft)){ timeLeft += o.time; popText(x,y-36,'+'+o.time+'с ⏰','#b400ff'); }
+  if(o.time>0 && isFinite(timeLeft)){ timeLeft += o.time; popText(x,y-36,'+'+o.time+tr('с')+' ⏰','#b400ff'); }
   comboTimer = 2.5; combo = Math.min(combo+1,8); stats.maxCombo = Math.max(stats.maxCombo,combo);
   if(combo>=3) popText(x,y,(gained>0?'+'+gained:'')+' x'+combo+'!');
   else if(gained>0) popText(x,y,'+'+gained);
@@ -787,7 +817,7 @@ function hitBoss(o,x,y){
     const bonus = 25+bossNum*10;
     score += bonus; timeLeft += 6;
     burst(o.x,o.y,'#00ff88',40); burst(o.x,o.y,'#ffd700',30);
-    popText(o.x,o.y-50,'BOSS УНИЧТОЖЕН +'+bonus,'#ffd700'); popText(o.x,o.y-20,'+6с ⏰','#b400ff');
+    popText(o.x,o.y-50,tr('BOSS УНИЧТОЖЕН +')+bonus,'#ffd700'); popText(o.x,o.y-20,'+6'+tr('с')+' ⏰','#b400ff');
     flashScreen('rgba(0,255,136,.25)'); shake = 18; sfx('win'); vib([40,40,80]);
     const i = objects.indexOf(o); if(i>=0) objects.splice(i,1);
     boss = null; bossNum++; bossCool = 1.4;
@@ -800,10 +830,10 @@ function triggerLevelUp(){
   if(currentLevel>=10){ endGame(true); return; }
   state = 'levelup'; sfx('win');
   ['canvasWrap','hud','xpBar','bar','fxRow'].forEach(hide);
-  $('lvUpNum').textContent = 'Уровень '+(currentLevel+1);
-  $('lvUpDesc').textContent = currentLevel<3 ? 'Объекты появляются быстрее!'
-                            : currentLevel<6 ? 'Бомб стало больше! Будь осторожен!'
-                            : 'Максимальная сложность! Ты мастер!';
+  $('lvUpNum').textContent = tr('Уровень')+' '+(currentLevel+1);
+  $('lvUpDesc').textContent = currentLevel<3 ? tr('Объекты появляются быстрее!')
+                            : currentLevel<6 ? tr('Бомб стало больше! Будь осторожен!')
+                            : tr('Максимальная сложность! Ты мастер!');
   show('lvUpPanel');
 }
 function nextLevel(){
@@ -834,32 +864,32 @@ function endGame(won=false){
   if(!cheat && score>(best[k]||0)){ best[k] = score; saveBest(); }
   hideAll();
   const fresh = cheat ? [] : recordGame(won);
-  $('overAch').innerHTML = fresh.map(a=>`🏆 Достижение: ${a.name}<br>Новая аватарка: ${a.av}`).join('<br>');
+  $('overAch').innerHTML = fresh.map(a=>`${tr('🏆 Достижение:')} ${tr(a.name)}<br>${tr('Новая аватарка:')} ${a.av}`).join('<br>');
   const t = $('overTitle');
-  t.textContent = won ? '🏆 Победа!' : 'Игра окончена';
+  t.textContent = won ? tr('🏆 Победа!') : tr('Игра окончена');
   t.style.color = won ? 'var(--gold)' : 'var(--pink)';
   t.style.textShadow = won ? '0 0 30px rgba(255,215,0,.5)' : '0 0 30px rgba(255,45,120,.5)';
   $('overScore').textContent = score;
   $('overRecord').classList.toggle('hidden', !newRec);
   const total = stats.hits+stats.miss, acc = total ? Math.round(stats.hits/total*100) : 0;
-  let cards = [['Рекорд',best[k]||0],['Режим',MODES[mode].name.toUpperCase(),13],['Поймано',stats.hits],['Точность',acc+'%'],['Макс. комбо','x'+stats.maxCombo]];
-  if(mode==='levels') cards.push(['Уровень',currentLevel]);
-  else if(mode==='boss') cards.push(['Боссов',bossNum]);
-  else cards.push(['Бомб',stats.bombs]);
-  $('overStats').innerHTML = cards.map(c=>`<div class="stat-card"><div class="stat-label">${c[0]}</div><div class="stat-val"${c[2]?` style="font-size:${c[2]}px"`:''}>${c[1]}</div></div>`).join('');
-  $('overMsg').textContent = cheat ? '🚫 Результат не засчитан: античит заметил подозрительную игру.' : mode==='daily' ? '📅 Возвращайся завтра — будет новое поле!' :
-      score>=100 ? '🏆 Легенда! Невероятный результат!' :
-      score>=60  ? '🌟 Отлично! Ты настоящий охотник звёзд!' :
-      score>=30  ? '✨ Хорошо! Ещё немного практики!' : '🚀 Начало пути. Попробуй ещё раз!';
+  let cards = [[tr('Рекорд'),best[k]||0],[tr('Режим'),MODES[mode].name.toUpperCase(),13],[tr('Поймано'),stats.hits],[tr('Точность'),acc+'%'],[tr('Макс. комбо'),'x'+stats.maxCombo]];
+  if(mode==='levels') cards.push([tr('Уровень'),currentLevel]);
+  else if(mode==='boss') cards.push([tr('Боссов'),bossNum]);
+  else cards.push([tr('Бомб'),stats.bombs]);
+  $('overStats').innerHTML = cards.map(c=>`<div class="stat-card"><div class="stat-label">${tr(c[0])}</div><div class="stat-val"${c[2]?` style="font-size:${c[2]}px"`:''}>${c[1]}</div></div>`).join('');
+  $('overMsg').textContent = cheat ? tr('🚫 Результат не засчитан: античит заметил подозрительную игру.') : mode==='daily' ? tr('📅 Возвращайся завтра — будет новое поле!') :
+      score>=100 ? tr('🏆 Легенда! Невероятный результат!') :
+      score>=60  ? tr('🌟 Отлично! Ты настоящий охотник звёзд!') :
+      score>=30  ? tr('✨ Хорошо! Ещё немного практики!') : tr('🚀 Начало пути. Попробуй ещё раз!');
   sfx(won ? 'win' : 'over');
   show('overPanel');
   submitted = false; $('lbStatus').textContent = '';
   hide('nickRow');
-  if(cheat) $('lbStatus').textContent = '🚫 В топ не отправлено';
+  if(cheat) $('lbStatus').textContent = tr('🚫 В топ не отправлено');
   if(!cheat && score>0) noteDay(mode,score);
   if(LB_ON && score>0 && !cheat){
     if(gUser) submitScore();
-    else { show('nickRow'); $('lbStatus').textContent = 'Войди через Google, чтобы попасть в топ'; }
+    else { show('nickRow'); $('lbStatus').textContent = tr('Войди через Google, чтобы попасть в топ'); }
   }
 }
 
@@ -892,7 +922,7 @@ function update(dt){
         objects.splice(i,1);
         if(o.pts>0){
           lives = Math.max(0,lives-1); combo = 1; comboTimer = 0; shake = 8; sfx('bomb'); vib(40);
-          popText(Math.min(W-40,Math.max(40,o.x)),H-150,'-❤ пропуск','#ff2d78'); shakeScore();
+          popText(Math.min(W-40,Math.max(40,o.x)),H-150,tr('-❤ пропуск'),'#ff2d78'); shakeScore();
           if(lives<=0){ endGame(); return; }
         }
       }
@@ -1069,8 +1099,8 @@ function renderProfile(){
   const own = !viewing, P = own ? prof : viewing.p;
   $('avBlock').style.display = own ? '' : 'none';
   setAv($('profAv'),P.avatar,46);
-  $('profName').textContent = own ? (gUser ? playerName() : 'Гость') : viewing.name;
-  $('profSub').textContent = `Партий: ${P.s.games} · Поймано: ${P.s.hits}\nДостижения: ${Object.keys(P.ach).length}/${ACH.length}`;
+  $('profName').textContent = own ? (gUser ? playerName() : tr('Гость')) : viewing.name;
+  $('profSub').textContent = `${tr('Партий:')} ${P.s.games} · ${tr('Поймано:')} ${P.s.hits}\n${tr('Достижения:')} ${Object.keys(P.ach).length}/${ACH.length}`;
   $('profSub').style.whiteSpace = 'pre-line';
   if(own){
     const owned = ownedAvatars(), g = $('avGrid'); g.innerHTML = '';
@@ -1079,8 +1109,8 @@ function renderProfile(){
       d.className = 'av'+(av===prof.avatar?' sel':'')+(has?'':' lock'); if(has) setAv(d,av,34); else d.textContent = '🔒';
       d.onclick = ()=>{
         if(has){ prof.avatar = av; saveProf(); refreshNickBtn(); renderProfile();
-                 $('avHint').textContent = 'Аватарка выбрана. В топе обновится после следующего отправленного результата.'; }
-        else { const a = ACH.find(x=>x.av===av); $('avHint').textContent = '🔒 Откроется за достижение «'+a.name+'»: '+a.desc; }
+                 $('avHint').textContent = tr('Аватарка выбрана. В топе обновится после следующего отправленного результата.'); }
+        else { const a = ACH.find(x=>x.av===av); $('avHint').textContent = tr('🔒 Откроется за достижение')+' «'+tr(a.name)+'»: '+tr(a.desc); }
       };
       g.appendChild(d);
     });
@@ -1089,7 +1119,7 @@ function renderProfile(){
   ACH.forEach(a=>{
     const done = !!P.ach[a.id], cur = Math.min(a.cur(P.s),a.t), d = document.createElement('div');
     d.className = 'ach'+(done?' done':'');
-    d.innerHTML = `<div class="ach-ic">${a.av}</div><div class="ach-body"><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div class="ach-track"><div class="ach-fill" style="width:${cur/a.t*100}%"></div></div></div><div class="ach-n">${done?'✔':cur+'/'+a.t}</div>`;
+    d.innerHTML = `<div class="ach-ic">${a.av}</div><div class="ach-body"><div class="ach-name">${tr(a.name)}</div><div class="ach-desc">${tr(a.desc)}</div><div class="ach-track"><div class="ach-fill" style="width:${cur/a.t*100}%"></div></div></div><div class="ach-n">${done?'✔':cur+'/'+a.t}</div>`;
     setAv(d.querySelector('.ach-ic'),a.av,30); L.appendChild(d);
   });
 }
@@ -1102,7 +1132,7 @@ async function openPlayer(uid, name, av){
   if(gUser && uid === gUser.uid){ openProfile('top'); return; }
   viewing = {uid, name, p:{avatar:av, ach:{}, s:defStats()}};
   hide('lbPanel'); show('profPanel'); renderProfile();
-  $('profSub').textContent = 'Загрузка…';
+  $('profSub').textContent = tr('Загрузка…');
   try{
     const r = await fetch(`${FS}/profiles/${uid}?key=${FIREBASE.apiKey}`, {headers: gUser ? await authHeaders() : {}});
     if(r.status===404) throw new Error('нет данных');
@@ -1111,7 +1141,7 @@ async function openPlayer(uid, name, av){
     if(!viewing || viewing.uid !== uid) return;
     viewing.p = {avatar: rem.avatar||av, ach: rem.ach||{}, s: Object.assign(defStats(), rem.s||{})};
     renderProfile();
-  }catch(e){ if(viewing && viewing.uid===uid) $('profSub').textContent = '⚠️ Профиль недоступен'; }
+  }catch(e){ if(viewing && viewing.uid===uid) $('profSub').textContent = tr('⚠️ Профиль недоступен'); }
 }
 function closeProfile(){
   hide('profPanel');
@@ -1205,13 +1235,13 @@ function lbCol(m){ return m==='rating' ? 'rating_'+dayKey() : 'scores_' + (m==='
 function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,16); }
 function playerName(){ return gUser ? (cleanNick((gUser.displayName||'').split(' ')[0]) || 'Игрок') : ''; }
 function refreshNickBtn(){
-  { const pb = $('profBtn'); pb.textContent = ''; const im = emImg(prof.avatar,16); im.style.display = 'inline-block'; im.style.verticalAlign = 'middle'; im.style.marginRight = '6px'; pb.append(im, gUser ? playerName() : 'ГОСТЬ'); }
-  const lbl = gUser ? '🚪 Выйти из аккаунта' : '🔑 Войти через Google';
+  { const pb = $('profBtn'); pb.textContent = ''; const im = emImg(prof.avatar,16); im.style.display = 'inline-block'; im.style.verticalAlign = 'middle'; im.style.marginRight = '6px'; pb.append(im, gUser ? playerName() : tr('ГОСТЬ')); }
+  const lbl = gUser ? tr('🚪 Выйти из аккаунта') : tr('🔑 Войти через Google');
   const a = $('authBtn'); if(a) a.textContent = lbl;
   const o = $('outBtn'); if(o) o.textContent = lbl;
   const ai = $('acctInfo'); if(ai) ai.textContent = gUser
-    ? 'Ты вошёл как '+playerName()+'. Выход не удаляет профиль: прогресс останется на устройстве и в аккаунте.'
-    : 'Ты играешь как гость. Войди через Google, чтобы попасть в топ и сохранять профиль онлайн.';
+    ? tr('Ты вошёл как')+' '+playerName()+'. '+tr('Выход не удаляет профиль: прогресс останется на устройстве и в аккаунте.')
+    : tr('Ты играешь как гость. Войди через Google, чтобы попасть в топ и сохранять профиль онлайн.');
 }
 
 window.onSrAuth = u => {
@@ -1221,15 +1251,15 @@ window.onSrAuth = u => {
   if(u && state==='over' && !submitted && score>0){ hide('nickRow'); submitScore(); }
 };
 async function googleSignIn(){
-  if(!window.srAuth){ alert('Вход недоступен: не загрузился Google. Проверь интернет и обнови страницу.'); return; }
+  if(!window.srAuth){ alert(tr('Вход недоступен: не загрузился Google. Проверь интернет и обнови страницу.')); return; }
   try{ await srAuth.signIn(); }
-  catch(e){ alert('Не удалось войти: '+(e.code||e.message)); }
+  catch(e){ alert(tr('Не удалось войти: ')+(e.code||e.message)); }
 }
 async function submitScore(){
   if(!LB_ON || submitted || score<=0 || !gUser || !window.srAuth) return;
   submitted = true;
   const m = mode, sc = score, name = playerName();
-  $('lbStatus').textContent = 'Отправляю результат…';
+  $('lbStatus').textContent = tr('Отправляю результат…');
   try{
     const tok = await srAuth.token();
     const h = {'Content-Type':'application/json', 'Authorization':'Bearer '+tok};
@@ -1237,14 +1267,14 @@ async function submitScore(){
     const g = await fetch(url, {headers:h});
     if(g.ok){
       const d = await g.json(), old = Number(d.fields.score.integerValue);
-      if(old>sc){ $('lbStatus').textContent = '🏆 Твой рекорд в топе: '+old; pushRating(); return; }
+      if(old>sc){ $('lbStatus').textContent = tr('🏆 Твой рекорд в топе: ')+old; pushRating(); return; }
     } else if(g.status!==404) throw new Error('get '+g.status);
     const r = await fetch(url, {method:'PATCH', headers:h,
       body: JSON.stringify({fields:{name:{stringValue:name}, score:{integerValue:String(sc)}, t:{integerValue:String(Date.now())}, av:{stringValue:prof.avatar}}})});
     if(!r.ok) throw new Error('save '+r.status);
     await pushRating(); topCache = {}; prof.s.online++; const fr = checkAch();
-    $('lbStatus').textContent = '✅ Результат в топе!' + fr.map(a=>' 🏆 '+a.name+' → '+a.av).join('');
-  }catch(e){ submitted = false; $('lbStatus').textContent = '⚠️ Не удалось отправить ('+(e.message||'ошибка')+')'; }
+    $('lbStatus').textContent = tr('✅ Результат в топе!') + fr.map(a=>' 🏆 '+tr(a.name)+' → '+a.av).join('');
+  }catch(e){ submitted = false; $('lbStatus').textContent = tr('⚠️ Не удалось отправить (')+(e.message||tr('ошибка'))+')'; }
 }
 async function fetchTop(m){
   const f = m==='rating' ? 'sum' : 'score';
@@ -1269,16 +1299,16 @@ async function renderChampion(){
     const crown = document.createElement('div'); crown.className = 'champ-crown'; crown.textContent = '👑';
     const av = document.createElement('div'); av.className = 'champ-av';
     const info = document.createElement('div'); info.className = 'champ-info';
-    const t = document.createElement('div'); t.className = 'champ-title'; t.textContent = 'ИГРОК ДНЯ';
+    const t = document.createElement('div'); t.className = 'champ-title'; t.textContent = tr('ИГРОК ДНЯ');
     const n = document.createElement('div'); n.className = 'champ-name';
     const sub = document.createElement('div'); sub.className = 'champ-sub';
     if(!rows.length){
-      av.textContent = '❔'; n.textContent = 'Место свободно';
-      sub.textContent = 'Сыграй во всех режимах и займи его!'; box.onclick = null; box.style.cursor = 'default';
+      av.textContent = '❔'; n.textContent = tr('Место свободно');
+      sub.textContent = tr('Сыграй во всех режимах и займи его!'); box.onclick = null; box.style.cursor = 'default';
     } else {
       const r = rows[0];
       setAv(av,r.av,42); n.textContent = r.name;
-      sub.textContent = 'Средний счёт: '+(r.score/MODE_IDS.length).toFixed(1)+' · режимов: '+r.n+'/'+MODE_IDS.length;
+      sub.textContent = tr('Средний счёт: ')+(r.score/MODE_IDS.length).toFixed(1)+tr(' · режимов: ')+r.n+'/'+MODE_IDS.length;
       box.style.cursor = 'pointer'; box.onclick = ()=>openPlayer(r.uid, r.name, r.av);
     }
     avw.append(crown, av); info.append(t, n, sub); box.append(avw, info);
@@ -1289,17 +1319,17 @@ async function showTop(m){
   $('lbTabs').innerHTML = '';
   const tabs = [['rating',{icon:'👑',name:'Рейтинг'}]].concat(Object.entries(MODES));
   for(const [id,md] of tabs){
-    const b = document.createElement('div'); b.className = 'tab'+(id===m?' on':''); b.textContent = md.icon+' '+md.name;
+    const b = document.createElement('div'); b.className = 'tab'+(id===m?' on':''); b.textContent = md.icon+' '+tr(md.name);
     b.onclick = ()=>showTop(id); $('lbTabs').appendChild(b);
   }
   renderChampion();
-  const box = $('lbList'); box.innerHTML = '<div class="panel-sub">Загрузка…</div>';
+  const box = $('lbList'); box.innerHTML = '<div class="panel-sub">'+tr('Загрузка…')+'</div>';
   try{
     const rows = await cachedTop(m);
     if(lbMode!==m) return;
     box.innerHTML = '';
-    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">Рейтинг дня — средний лучший счёт за сегодня по всем '+MODE_IDS.length+' режимам (несыгранный режим = 0). Сбрасывается каждый день.</div>');
-    if(!rows.length){ box.insertAdjacentHTML('beforeend','<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'); return; }
+    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">'+tr('Рейтинг дня — средний лучший счёт за сегодня по всем')+' '+MODE_IDS.length+' '+tr('режимам (несыгранный режим = 0). Сбрасывается каждый день.')+'</div>');
+    if(!rows.length){ box.insertAdjacentHTML('beforeend','<div class="panel-sub">'+tr('Пока никого. Стань первым! 🚀')+'</div>'); return; }
     rows.forEach((r,i)=>{
       const d = document.createElement('div'); d.className = 'lb-row'+(gUser && r.uid===gUser.uid?' lb-me':'');
       const p = document.createElement('div'); p.className = 'lb-pos'; p.textContent = i+1;
@@ -1311,7 +1341,7 @@ async function showTop(m){
       d.onclick = ()=>openPlayer(r.uid, r.name, r.av);
       box.appendChild(d);
     });
-  }catch(e){ if(lbMode===m) box.innerHTML = '<div class="panel-sub">⚠️ Не удалось загрузить топ</div>'; }
+  }catch(e){ if(lbMode===m) box.innerHTML = '<div class="panel-sub">'+tr('⚠️ Не удалось загрузить топ')+'</div>'; }
 }
 function openTop(m){
   lbFrom = state==='over' ? 'over' : 'menu';
@@ -1330,7 +1360,8 @@ function frame(ts){
   requestAnimationFrame(frame);
 }
 
-refreshMute(); setupLeaderboardUI(); refreshNickBtn(); applyTheme(theme); goMenu();
+$('langRU').onclick = ()=>setLang('ru'); $('langEN').onclick = ()=>setLang('en');
+refreshMute(); setupLeaderboardUI(); refreshNickBtn(); applyTheme(theme); setLang(lang); goMenu();
 requestAnimationFrame(frame);
 </script>
 <script type="module">
@@ -1353,4 +1384,4 @@ window.srAuth = {
 onAuthStateChanged(auth, u=>{ if(window.onSrAuth) window.onSrAuth(u); });
 </script>
 </body>
-  </html>
+    </html>
