@@ -95,7 +95,7 @@ html,body{
   color:var(--c);border:1px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);
 }
 .menu-footer{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:4px;color:rgba(0,245,255,.32);text-align:center;}
-.menu-tools{display:flex;gap:10px;margin-bottom:16px;}
+.menu-tools{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;justify-content:center;}
 .chipbtn{
   font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;
   padding:8px 14px;border-radius:30px;cursor:pointer;
@@ -227,7 +227,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
   border:1px solid rgba(255,255,255,.15);color:rgba(210,195,255,.7);background:rgba(10,5,30,.6);}
 .tab.on{color:#04020f;background:var(--cyan);border-color:var(--cyan);}
 .lb-list{width:100%;max-width:380px;display:flex;flex-direction:column;gap:6px;min-height:120px;}
-.lb-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(10,5,30,.7);border:1px solid rgba(0,245,255,.12);}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:rgba(10,5,30,.7);border:1px solid rgba(0,245,255,.12);cursor:pointer;transition:background .15s;}
+.lb-row:active{background:rgba(0,245,255,.12);}
 .lb-row:nth-child(1){border-color:rgba(255,215,0,.5);}
 .lb-pos{font-family:'Orbitron',monospace;font-size:12px;width:26px;color:var(--gold);}
 .lb-name{flex:1;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -246,6 +247,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
   background:radial-gradient(circle,rgba(0,245,255,.18),rgba(180,0,255,.12));border:2px solid var(--cyan);box-shadow:0 0 22px rgba(0,245,255,.35);}
 .prof-name{font-family:'Orbitron',monospace;font-size:18px;font-weight:700;color:var(--text);}
 .prof-sub{font-size:12px;color:rgba(210,195,255,.65);margin-top:4px;line-height:1.5;}
+#avBlock{display:flex;flex-direction:column;align-items:center;gap:16px;width:100%;}
 .av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:8px;width:100%;max-width:380px;}
 .av{aspect-ratio:1;display:grid;place-items:center;font-size:28px;border-radius:14px;cursor:pointer;
   background:rgba(10,5,30,.7);border:1px solid rgba(255,255,255,.12);}
@@ -277,6 +279,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
     <div class="logo">Star Rush</div>
     <div class="logo-sub">by Karimov</div>
     <div class="menu-tools">
+      <button class="chipbtn" id="profBtn" onclick="openProfile('menu')">🧑‍🚀 ПРОФИЛЬ</button>
       <button class="chipbtn" id="muteBtn">🔊 ЗВУК</button>
       <button class="chipbtn" id="nickBtn" style="display:none">👤 НИК</button>
       <button class="chipbtn" id="topBtn" style="display:none" onclick="openTop()">🏆 ТОП</button>
@@ -351,9 +354,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
 <div class="panel hidden" id="lbPanel" style="justify-content:flex-start;padding-top:40px">
   <div class="panel-title" style="color:var(--gold);text-shadow:0 0 30px rgba(255,215,0,.4);">🏆 Топ игроков</div>
   <div class="tabs" id="lbTabs"></div>
+  <div class="panel-sub" style="font-size:11px;margin-top:-6px">Нажми на игрока, чтобы открыть его профиль</div>
   <div class="lb-list" id="lbList"></div>
   <div class="btn-row">
-    <button class="btn" onclick="openProfile()">👤 Профиль</button>
+    <button class="btn" onclick="openProfile('top')">👤 Мой профиль</button>
     <button class="btn btn-ghost" onclick="closeTop()">Назад</button>
   </div>
 </div>
@@ -364,9 +368,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
     <div class="avatar-big" id="profAv">⭐</div>
     <div><div class="prof-name" id="profName">Гость</div><div class="prof-sub" id="profSub"></div></div>
   </div>
-  <div class="panel-sub">Выбери аватарку</div>
-  <div class="av-grid" id="avGrid"></div>
-  <div class="panel-sub" id="avHint" style="min-height:22px;margin-bottom:10px"></div>
+  <div id="avBlock">
+    <div class="panel-sub">Выбери аватарку</div>
+    <div class="av-grid" id="avGrid"></div>
+    <div class="panel-sub" id="avHint" style="min-height:22px;margin-bottom:10px"></div>
+  </div>
   <div class="panel-title" style="font-size:16px;color:var(--gold)">Достижения</div>
   <div class="ach-list" id="achList"></div>
   <button class="btn btn-ghost" onclick="closeProfile()">Назад</button>
@@ -491,7 +497,7 @@ function buildMenu(){
   }
 }
 function goMenu(){
-  state = 'menu'; hideAll(); buildMenu(); show('menuScreen');
+  state = 'menu'; viewing = null; hideAll(); buildMenu(); show('menuScreen');
 }
 
 // ══════════════ RESIZE / BACKGROUND ══════════════
@@ -739,7 +745,7 @@ function hitBoss(o,x,y){
     const i = objects.indexOf(o); if(i>=0) objects.splice(i,1);
     boss = null; bossNum++; bossCool = 1.4;
   } else {
-    const k = Math.hypot(o.vx,o.vy), f = 1.04; o.vx *= f; o.vy *= f;
+    const f = 1.04; o.vx *= f; o.vy *= f;
   }
 }
 
@@ -960,9 +966,11 @@ const defStats = () => ({games:0,hits:0,gems:0,powers:0,bosses:0,maxCombo:1,maxS
 let prof = {avatar:'⭐', ach:{}, s:defStats()};
 try{
   const p = JSON.parse(localStorage.getItem('srProf')||'null');
-  if(p){ prof.avatar = p.avatar||'⭐'; prof.ach = p.ach||{}; Object.assign(prof.s,p.s||{}); }
+  if(p){ prof.avatar = p.avatar||'⭐'; prof.ach = p.ach||{}; Object.assign(prof.s,p.s||{}); if(p.uid) prof.uid = p.uid; }
 }catch(e){}
-function saveProf(){ try{ localStorage.setItem('srProf',JSON.stringify(prof)); }catch(e){} }
+let syncT = null, profSynced = false;
+function saveProf(){ try{ localStorage.setItem('srProf',JSON.stringify(prof)); }catch(e){} scheduleSync(); }
+function scheduleSync(){ if(typeof gUser==='undefined' || !gUser || !profSynced) return; clearTimeout(syncT); syncT = setTimeout(pushProfile,1500); }
 function ownedAvatars(){ return AV_FREE.concat(ACH.filter(a=>prof.ach[a.id]).map(a=>a.av)); }
 function checkAch(){
   const fresh = [];
@@ -982,38 +990,126 @@ function recordGame(won){
   if(mode==='daily' && !s.dailyDays.includes(dayKey())) s.dailyDays.push(dayKey());
   return checkAch();
 }
+
+// profFrom: откуда открыли профиль ('menu' | 'top'); viewing: чужой профиль {uid,name,p} или null
+let profFrom = 'menu', viewing = null;
+
 function renderProfile(){
-  $('profAv').textContent = prof.avatar;
-  $('profName').textContent = gUser ? playerName() : 'Гость';
-  $('profSub').textContent = `Партий: ${prof.s.games} · Поймано: ${prof.s.hits}\nДостижения: ${Object.keys(prof.ach).length}/${ACH.length}`;
+  const own = !viewing, P = own ? prof : viewing.p;
+  $('avBlock').style.display = own ? '' : 'none';
+  $('profAv').textContent = P.avatar;
+  $('profName').textContent = own ? (gUser ? playerName() : 'Гость') : viewing.name;
+  $('profSub').textContent = `Партий: ${P.s.games} · Поймано: ${P.s.hits}\nДостижения: ${Object.keys(P.ach).length}/${ACH.length}`;
   $('profSub').style.whiteSpace = 'pre-line';
-  const owned = ownedAvatars(), g = $('avGrid'); g.innerHTML = '';
-  AV_FREE.concat(ACH.map(a=>a.av)).forEach(av=>{
-    const has = owned.includes(av), d = document.createElement('div');
-    d.className = 'av'+(av===prof.avatar?' sel':'')+(has?'':' lock'); d.textContent = has ? av : '🔒';
-    d.onclick = ()=>{
-      if(has){ prof.avatar = av; saveProf(); refreshNickBtn(); renderProfile();
-               $('avHint').textContent = 'Аватарка выбрана. В топе обновится после следующего отправленного результата.'; }
-      else { const a = ACH.find(x=>x.av===av); $('avHint').textContent = '🔒 Откроется за достижение «'+a.name+'»: '+a.desc; }
-    };
-    g.appendChild(d);
-  });
+  if(own){
+    const owned = ownedAvatars(), g = $('avGrid'); g.innerHTML = '';
+    AV_FREE.concat(ACH.map(a=>a.av)).forEach(av=>{
+      const has = owned.includes(av), d = document.createElement('div');
+      d.className = 'av'+(av===prof.avatar?' sel':'')+(has?'':' lock'); d.textContent = has ? av : '🔒';
+      d.onclick = ()=>{
+        if(has){ prof.avatar = av; saveProf(); refreshNickBtn(); renderProfile();
+                 $('avHint').textContent = 'Аватарка выбрана. В топе обновится после следующего отправленного результата.'; }
+        else { const a = ACH.find(x=>x.av===av); $('avHint').textContent = '🔒 Откроется за достижение «'+a.name+'»: '+a.desc; }
+      };
+      g.appendChild(d);
+    });
+  }
   const L = $('achList'); L.innerHTML = '';
   ACH.forEach(a=>{
-    const done = !!prof.ach[a.id], cur = Math.min(a.cur(prof.s),a.t), d = document.createElement('div');
+    const done = !!P.ach[a.id], cur = Math.min(a.cur(P.s),a.t), d = document.createElement('div');
     d.className = 'ach'+(done?' done':'');
     d.innerHTML = `<div class="ach-ic">${a.av}</div><div class="ach-body"><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div class="ach-track"><div class="ach-fill" style="width:${cur/a.t*100}%"></div></div></div><div class="ach-n">${done?'✔':cur+'/'+a.t}</div>`;
     L.appendChild(d);
   });
 }
-function openProfile(){ hide('lbPanel'); show('profPanel'); renderProfile(); $('avHint').textContent = ''; }
-function closeProfile(){ hide('profPanel'); show('lbPanel'); showTop(lbMode); }
+
+// свой профиль (из меню или из топа)
+function openProfile(from){
+  profFrom = from || 'menu'; viewing = null;
+  hide('menuScreen'); hide('lbPanel'); show('profPanel');
+  renderProfile(); $('avHint').textContent = '';
+}
+
+// профиль другого игрока (клик по строке в топе)
+async function openPlayer(uid, name, av){
+  if(gUser && uid === gUser.uid){ openProfile('top'); return; }
+  viewing = {uid, name, p:{avatar:av, ach:{}, s:defStats()}};
+  hide('lbPanel'); show('profPanel'); renderProfile();
+  $('profSub').textContent = 'Загрузка…';
+  try{
+    const r = await fetch(`${FS}/profiles/${uid}?key=${FIREBASE.apiKey}`,
+      {headers: gUser ? await authHeaders() : {}});
+    if(r.status===404) throw new Error('нет данных');
+    if(!r.ok) throw new Error(r.status);
+    const rem = JSON.parse((await r.json()).fields.json.stringValue);
+    if(!viewing || viewing.uid !== uid) return;
+    viewing.p = {avatar: rem.avatar||av, ach: rem.ach||{}, s: Object.assign(defStats(), rem.s||{})};
+    renderProfile();
+  }catch(e){ if(viewing && viewing.uid===uid) $('profSub').textContent = '⚠️ Профиль недоступен'; }
+}
+
+function closeProfile(){
+  hide('profPanel');
+  if(viewing || profFrom==='top'){ viewing = null; show('lbPanel'); showTop(lbMode); }
+  else goMenu();
+}
 
 // ══════════════ ONLINE LEADERBOARD (Firebase: вход через Google + Firestore REST) ══════════════
 const FIREBASE = { apiKey: 'AIzaSyC7MwCmyyU0pjdXJnHXbQD2eQ51Wver5nM', projectId: 'star-rush-18bb7' };
 const LB_ON = !!(FIREBASE.apiKey && FIREBASE.projectId);
 const FS = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;
 let gUser = null, submitted = false, lbMode = 'classic', lbFrom = 'menu';
+
+// ── синхронизация профиля с аккаунтом (Firestore: profiles/{uid}) ──
+const ADDITIVE = ['games','hits','gems','powers','bosses','zenGames','online'];
+function profUrl(){ return `${FS}/profiles/${gUser.uid}?key=${FIREBASE.apiKey}`; }
+async function authHeaders(){ return {'Content-Type':'application/json','Authorization':'Bearer '+(await srAuth.token())}; }
+async function pushProfile(){
+  if(!LB_ON || !gUser || !profSynced || !window.srAuth) return;
+  try{
+    prof.uid = gUser.uid;
+    const data = JSON.parse(JSON.stringify(prof)); data.s.dailyDays = data.s.dailyDays.slice(-30);
+    await fetch(profUrl(), {method:'PATCH', headers:await authHeaders(),
+      body: JSON.stringify({fields:{json:{stringValue:JSON.stringify(data)}, t:{integerValue:String(Date.now())}}})});
+  }catch(e){}
+}
+function mergeProf(rem){
+  const first = !prof.uid;   // локальный прогресс гостя ещё не привязан к аккаунту
+  const out = {avatar:prof.avatar, ach:{...prof.ach}, s:{...prof.s}};
+  for(const [k,v] of Object.entries(rem.ach||{})) out.ach[k] = Math.min(out.ach[k]||v, v);
+  const rs = rem.s||{};
+  for(const k of Object.keys(defStats())){
+    if(k==='dailyDays') out.s.dailyDays = [...new Set([...(out.s.dailyDays||[]),...(rs.dailyDays||[])])].sort().slice(-30);
+    else if(first && ADDITIVE.includes(k)) out.s[k] = (out.s[k]||0)+(rs[k]||0);
+    else out.s[k] = Math.max(out.s[k]||0, rs[k]||0);
+  }
+  if(out.avatar==='⭐' && rem.avatar) out.avatar = rem.avatar;
+  return out;
+}
+async function pullProfile(){
+  if(!LB_ON || !gUser || !window.srAuth) return;
+  const u = gUser.uid;
+  try{
+    if(prof.uid && prof.uid!==u) prof = {avatar:'⭐', ach:{}, s:defStats()};   // другой аккаунт на этом устройстве
+    const r = await fetch(profUrl(), {headers:await authHeaders()});
+    if(r.ok){
+      const d = await r.json(), m = mergeProf(JSON.parse(d.fields.json.stringValue));
+      prof.avatar = m.avatar; prof.ach = m.ach; prof.s = m.s;
+    } else if(r.status!==404) throw new Error('pull '+r.status);
+    if(!gUser || gUser.uid!==u) return;
+    prof.uid = u; profSynced = true; checkAch();
+    if(!ownedAvatars().includes(prof.avatar)){ prof.avatar = '⭐'; saveProf(); }
+    refreshNickBtn();
+    if(!$('profPanel').classList.contains('hidden') && !viewing) renderProfile();
+  }catch(e){}
+}
+// кэш топа на 30 с — экономит бесплатные лимиты чтения
+let topCache = {};
+async function cachedTop(m){
+  const k = lbCol(m), c = topCache[k];
+  if(c && Date.now()-c.t<30000) return c.rows;
+  const rows = await fetchTop(m); topCache[k] = {t:Date.now(), rows}; return rows;
+}
 
 function lbCol(m){ return 'scores_' + (m==='daily' ? 'daily_'+dayKey() : m); }
 function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,16); }
@@ -1023,6 +1119,7 @@ function refreshNickBtn(){ $('nickBtn').textContent = gUser ? prof.avatar+' '+pl
 // вызывается из модуля Firebase при входе/выходе
 window.onSrAuth = u => {
   gUser = u; refreshNickBtn();
+  if(u) pullProfile(); else profSynced = false;
   if(u && state==='over' && !submitted && score>0){ hide('nickRow'); submitScore(); }
 };
 async function googleSignIn(){
@@ -1047,7 +1144,7 @@ async function submitScore(){
     const r = await fetch(url, {method:'PATCH', headers:h,
       body: JSON.stringify({fields:{name:{stringValue:name}, score:{integerValue:String(sc)}, t:{integerValue:String(Date.now())}, av:{stringValue:prof.avatar}}})});
     if(!r.ok) throw new Error('save '+r.status);
-    prof.s.online++; const fr = checkAch();
+    topCache = {}; prof.s.online++; const fr = checkAch();
     $('lbStatus').textContent = '✅ Результат в топе!' + fr.map(a=>' 🏆 '+a.name+' → '+a.av).join('');
   }catch(e){ submitted = false; $('lbStatus').textContent = '⚠️ Не удалось отправить ('+(e.message||'ошибка')+')'; }
 }
@@ -1069,7 +1166,7 @@ async function showTop(m){
   }
   const box = $('lbList'); box.innerHTML = '<div class="panel-sub">Загрузка…</div>';
   try{
-    const rows = await fetchTop(m);
+    const rows = await cachedTop(m);
     if(lbMode!==m) return;
     box.innerHTML = '';
     if(!rows.length){ box.innerHTML = '<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'; return; }
@@ -1079,7 +1176,9 @@ async function showTop(m){
       const n = document.createElement('div'); n.className = 'lb-name'; n.textContent = r.name;
       const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = r.score;
       const av = document.createElement('div'); av.className = 'lb-av'; av.textContent = r.av;
-      d.append(p,av,n,s); box.appendChild(d);
+      d.append(p,av,n,s);
+      d.onclick = ()=>openPlayer(r.uid, r.name, r.av);
+      box.appendChild(d);
     });
   }catch(e){ if(lbMode===m) box.innerHTML = '<div class="panel-sub">⚠️ Не удалось загрузить топ</div>'; }
 }
