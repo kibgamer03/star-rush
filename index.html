@@ -374,6 +374,7 @@ const MODES = {
   boss:     {icon:'👾', name:'Boss Fight', desc:'Громи боссов — у каждого следующего больше HP', badge:'NEW', c:'#00ff88', time:40},
   daily:    {icon:'📅', name:'Daily',      desc:'45 секунд, одинаковое поле для всех игроков дня', badge:'NEW', c:'#ffd700', time:45},
   zen:      {icon:'🧘', name:'Zen',        desc:'Без таймера и бомб — просто лови звёзды',    badge:'CHILL', c:'#7dd3fc', time:Infinity},
+  survival: {icon:'🌠', name:'Survival',   desc:'Звёзды падают вниз — пропустишь 5 раз и конец', badge:'NEW', c:'#ff6b35', time:Infinity},
 };
 
 const TYPES = [
@@ -386,10 +387,11 @@ const TYPES = [
   {kind:'gold',  emoji:'🌟', pts:0,  color:'#fff27a', r:22, w:4},
   {kind:'freeze',emoji:'❄️', pts:0,  color:'#7dd3fc', r:22, w:4},
   {kind:'magnet',emoji:'🧲', pts:0,  color:'#ff6bd6', r:22, w:4},
+  {kind:'shield',emoji:'🛡️', pts:0,  color:'#4da3ff', r:22, w:5},
 ];
 
 // картинки вместо эмодзи (Noto Emoji); если не загрузились — рисуется обычный эмодзи
-const OBJ_CP = {star:'2b50',gem:'1f48e',meteor:'2604',clock:'1f300',bomb:'1f4a3',heart:'2764',gold:'1f31f',freeze:'2744',magnet:'1f9f2',boss:'1f47e'};
+const OBJ_CP = {star:'2b50',gem:'1f48e',meteor:'2604',clock:'1f300',bomb:'1f4a3',heart:'2764',gold:'1f31f',freeze:'2744',magnet:'1f9f2',shield:'1f6e1',boss:'1f47e'};
 const OBJ_IMG = {};
 for(const [k,cp] of Object.entries(OBJ_CP)){ const im = new Image(); im.src = `https://fonts.gstatic.com/s/e/notoemoji/latest/${cp}/512.webp`; OBJ_IMG[k] = im; }
 
@@ -398,7 +400,7 @@ let mode = 'classic';
 let score = 0, timeLeft = 30, combo = 1, comboTimer = 0, prevBest = 0;
 let objects = [], particles = [], bgStars = [], shoots = [];
 let spawnTimer = 0, lastTime = performance.now(), T = 0, shake = 0, shootTimer = 3;
-let fx = {x2:0, freeze:0, magnet:0};
+let fx = {x2:0, freeze:0, magnet:0, shield:0};
 let stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0, time:0};
 let currentLevel = 1, xpNeeded = 10, xpProgress = 0;
 let lives = 5, infiniteSpeed = 1;
@@ -496,6 +498,15 @@ function hideAll(){
 const cache = {};
 function setT(id,v){ v=String(v); if(cache[id]!==v){ cache[id]=v; $(id).textContent=v; } }
 function vib(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+function emCp(e){ return Array.from(String(e)).map(c=>c.codePointAt(0).toString(16)).filter(h=>h!=='fe0f').join('_'); }
+function emImg(e,px){
+  const i = document.createElement('img');
+  i.src = 'https://fonts.gstatic.com/s/e/notoemoji/latest/'+emCp(e)+'/512.webp';
+  i.alt = e; i.draggable = false; i.style.cssText = 'width:'+px+'px;height:'+px+'px;display:block;pointer-events:none';
+  i.onerror = ()=>i.replaceWith(document.createTextNode(e));
+  return i;
+}
+function setAv(el,e,px){ el.textContent = ''; el.appendChild(emImg(e,px)); }
 
 let AC = null;
 function tone(f,dur,type='sine',vol=.1,slide=0,delay=0){
@@ -559,7 +570,7 @@ function launchMode(m){ mode = m; restartGame(); }
 function restartGame(){
   hideAll();
   score = 0; combo = 1; comboTimer = 0; objects = []; particles = []; spawnTimer = 0; shake = 0;
-  fx = {x2:0, freeze:0, magnet:0};
+  fx = {x2:0, freeze:0, magnet:0, shield:0};
   stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0, time:0};
   boss = null; bossNum = 0; bossCool = .6;
   prevBest = best[key()] || 0;
@@ -569,7 +580,7 @@ function restartGame(){
     currentLevel = 1; xpProgress = 0; xpNeeded = 10;
     $('lvCard').style.display = ''; $('lvLabel').textContent = 'Level';
     show('xpBar'); updateXP();
-  } else if(mode==='infinite'){
+  } else if(mode==='infinite' || mode==='survival'){
     lives = 5; infiniteSpeed = 1;
     $('livesCard').style.display = ''; show('speedBar'); buildSpeedPips();
   } else if(mode==='boss'){
@@ -585,7 +596,7 @@ function restartGame(){
 function speedMult(){
   switch(mode){
     case 'levels': return 1+currentLevel*.15;
-    case 'infinite': return infiniteSpeed;
+    case 'infinite': case 'survival': return infiniteSpeed;
     case 'blitz': return 2;
     case 'daily': return 1.3;
     case 'boss': return 1.2;
@@ -598,6 +609,7 @@ function spawnInterval(){
     case 'blitz': return .25;
     case 'levels': return Math.max(.2,.55-currentLevel*.04);
     case 'infinite': return Math.max(.18,.55-infiniteSpeed*.05);
+    case 'survival': return Math.max(.3,.85-infiniteSpeed*.07);
     case 'daily': return .5;
     case 'boss': return .8;
     case 'zen': return .7;
@@ -606,12 +618,13 @@ function spawnInterval(){
 }
 function pickType(){
   const w = {}; TYPES.forEach(t=>w[t.kind]=t.w);
-  w.heart = mode==='infinite' ? 6 : 0;
+  w.heart = (mode==='infinite'||mode==='survival') ? 6 : 0;
   if(mode==='blitz')    w.bomb = 25;
   if(mode==='levels')   w.bomb = 8+currentLevel*2;
   if(mode==='boss')     w.bomb = 14;
   if(mode==='infinite'){ w.bomb = 10+infiniteSpeed*3; w.clock = 0; w.freeze = 0; }
-  if(mode==='zen'){ w.bomb = 0; w.clock = 0; w.freeze = 0; }
+  if(mode==='survival'){ w.bomb = 8+infiniteSpeed*2; w.clock = 0; }
+  if(mode==='zen'){ w.bomb = 0; w.clock = 0; w.freeze = 0; w.shield = 0; }
   const total = TYPES.reduce((s,t)=>s+w[t.kind],0);
   let r = rnd()*total;
   for(const t of TYPES){ r -= w[t.kind]; if(r<=0) return t; }
@@ -623,6 +636,7 @@ function spawnObject(){
   const x = m + rnd()*(W-m*2), y = top + rnd()*Math.max(10,bot-top);
   let life = Math.max(.8, 2.6-Math.min(speedMult(),6)*.28) + rnd()*.8;
   if(mode==='zen') life = 4 + rnd()*2;
+  if(mode==='survival'){ objects.push({...t, x, y:-24, vy:110+infiniteSpeed*28+rnd()*40, fall:true, life:1e9, maxLife:1e9, scale:0, rotation:rnd()*6.28, rotSpeed:(rnd()-.5)*2.4}); return; }
   objects.push({...t, x, y, life, maxLife:life, scale:0, rotation:rnd()*6.28, rotSpeed:(rnd()-.5)*3.6});
 }
 function spawnBoss(){
@@ -642,11 +656,12 @@ function updateHUD(force){
   $('tv').classList.toggle('low', fin && timeLeft<=5);
   if(mode==='levels') setT('lv', currentLevel);
   if(mode==='boss') setT('lv', bossNum+1);
-  if(mode==='infinite') setT('livv', '❤'.repeat(lives)+'🖤'.repeat(Math.max(0,5-lives)));
+  if(mode==='infinite'||mode==='survival') setT('livv', '❤'.repeat(lives)+'🖤'.repeat(Math.max(0,5-lives)));
   let h = '';
   if(fx.x2>0)     h += `<div class="fx-chip" style="color:#fff27a">🌟 x2 · ${Math.ceil(fx.x2)}с</div>`;
   if(fx.freeze>0) h += `<div class="fx-chip" style="color:#7dd3fc">❄️ ЗАМОРОЗКА · ${Math.ceil(fx.freeze)}с</div>`;
   if(fx.magnet>0) h += `<div class="fx-chip" style="color:#ff6bd6">🧲 МАГНИТ · ${Math.ceil(fx.magnet)}с</div>`;
+  if(fx.shield>0) h += `<div class="fx-chip" style="color:#4da3ff">🛡️ ЩИТ</div>`;
   if(cache.fx!==h){ cache.fx=h; $('fxRow').innerHTML=h; }
 }
 function updateXP(){
@@ -730,18 +745,20 @@ function collect(o,x,y){
   if(o.kind==='boss'){ hitBoss(o,x,y); return; }
   const i = objects.indexOf(o); if(i>=0) objects.splice(i,1);
   burst(o.x,o.y,o.color,o.kind==='bomb'?26:14);
-  if(o.kind==='gold'||o.kind==='freeze'||o.kind==='magnet') stats.powers++;
+  if(o.kind==='gold'||o.kind==='freeze'||o.kind==='magnet'||o.kind==='shield') stats.powers++;
   if(o.kind==='gem') stats.gems++;
   switch(o.kind){
     case 'bomb':
+      if(fx.shield>0){ fx.shield = 0; popText(x,y,'🛡️ БЛОК!','#4da3ff'); flashScreen('rgba(77,163,255,.3)'); sfx('power'); vib(30); return; }
       score = Math.max(0,score-5); combo = 1; comboTimer = 0; stats.bombs++;
       popText(x,y,'-5 💣','#ff2d78'); flashScreen('rgba(255,45,120,.35)'); shake = 10; shakeScore(); sfx('bomb'); vib(90);
-      if(mode==='infinite'){ lives = Math.max(0,lives-1); if(lives<=0){ endGame(); return; } }
+      if(mode==='infinite'||mode==='survival'){ lives = Math.max(0,lives-1); if(lives<=0){ endGame(); return; } }
       return;
     case 'heart': lives = Math.min(5,lives+1); popText(x,y,'+❤','#ff2d78'); sfx('power'); return;
     case 'gold': fx.x2 = 8; popText(x,y,'x2 ОЧКИ!','#fff27a'); sfx('power'); vib(30); return;
     case 'freeze': fx.freeze = 4; popText(x,y,'ЗАМОРОЗКА!','#7dd3fc'); sfx('power'); vib(30); return;
     case 'magnet': fx.magnet = 6; popText(x,y,'МАГНИТ!','#ff6bd6'); sfx('power'); vib(30); return;
+    case 'shield': fx.shield = 1; popText(x,y,'ЩИТ!','#4da3ff'); sfx('power'); vib(30); return;
   }
   const gained = o.pts*combo*(fx.x2>0?2:1);
   score += gained; stats.hits++;
@@ -755,7 +772,7 @@ function collect(o,x,y){
     xpProgress += o.pts; updateXP();
     if(xpProgress>=xpNeeded){ triggerLevelUp(); return; }
   }
-  if(mode==='infinite'){
+  if(mode==='infinite'||mode==='survival'){
     const ns = Math.min(8,Math.floor(score/30)+1);
     if(ns!==infiniteSpeed){ infiniteSpeed = ns; buildSpeedPips(); announce('SPEED '+ns,'#ff8c00'); }
   }
@@ -793,7 +810,7 @@ function nextLevel(){
   currentLevel++; xpProgress = 0; xpNeeded = 10+currentLevel*5;
   hide('lvUpPanel'); show('canvasWrap'); show('hud'); show('xpBar'); show('bar'); show('fxRow');
   announce('LEVEL '+currentLevel);
-  objects = []; particles = []; spawnTimer = 0; fx = {x2:0,freeze:0,magnet:0};
+  objects = []; particles = []; spawnTimer = 0; fx = {x2:0,freeze:0,magnet:0,shield:0};
   timeLeft = Math.max(15,25-currentLevel);
   state = 'play'; lastTime = performance.now();
   updateXP(); updateHUD();
@@ -868,6 +885,19 @@ function update(dt){
       if(o.y<100+o.r){ o.y=100+o.r; o.vy=Math.abs(o.vy); } if(o.y>H-120-o.r){ o.y=H-120-o.r; o.vy=-Math.abs(o.vy); }
       continue;
     }
+    if(o.fall){
+      if(!frozen) o.y += o.vy*dt;
+      o.rotation += o.rotSpeed*dt;
+      if(o.y > H-60){
+        objects.splice(i,1);
+        if(o.pts>0){
+          lives = Math.max(0,lives-1); combo = 1; comboTimer = 0; shake = 8; sfx('bomb'); vib(40);
+          popText(Math.min(W-40,Math.max(40,o.x)),H-150,'-❤ пропуск','#ff2d78'); shakeScore();
+          if(lives<=0){ endGame(); return; }
+        }
+      }
+      continue;
+    }
     if(!frozen) o.life -= dt;
     o.rotation += o.rotSpeed*dt;
     if(o.life<=0) objects.splice(i,1);
@@ -923,7 +953,8 @@ function drawObj(o){
   }
   ctx.rotate(o.rotation);
   const im = OBJ_IMG[o.kind], sz = o.r*1.8;
-  if(im && im.complete && im.naturalWidth && o.kind!=='gold') ctx.drawImage(im,-sz/2,-sz/2,sz,sz);
+  const noImg = o.kind==='bomb' || o.kind==='gold';
+  if(!noImg && im && im.complete && im.naturalWidth) ctx.drawImage(im,-sz/2,-sz/2,sz,sz);
   else {
     ctx.font = `${o.r*1.5}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -970,6 +1001,7 @@ function render(dt){
     ctx.fillStyle = 'rgba(125,211,252,'+(.07+.03*Math.sin(T*6))+')'; ctx.fillRect(-20,-20,W+40,H+40);
     ctx.strokeStyle = 'rgba(125,211,252,.35)'; ctx.lineWidth = 6; ctx.strokeRect(3,3,W-6,H-6);
   }
+  if(fx.shield>0){ ctx.strokeStyle = 'rgba(77,163,255,'+(.45+.2*Math.sin(T*5))+')'; ctx.lineWidth = 5; ctx.strokeRect(3,3,W-6,H-6); }
   drawParticles();
   for(const o of objects) drawObj(o);
   drawCursor();
@@ -988,7 +1020,7 @@ const ACH = [
   {id:'score200',av:'🦄', name:'Легенда',            desc:'Набери 200 очков за одну партию',             t:200,  cur:s=>s.maxScore},
   {id:'clean',   av:'🧤', name:'Чистые руки',        desc:'Поймай 20 объектов за партию без единой бомбы', t:20, cur:s=>s.cleanBest},
   {id:'gems',    av:'💎', name:'Ювелир',             desc:'Поймай 25 кристаллов',                        t:25,   cur:s=>s.gems},
-  {id:'power',   av:'🧙', name:'Мастер бонусов',     desc:'Подбери 15 бонусов (🌟 ❄️ 🧲)',               t:15,   cur:s=>s.powers},
+  {id:'power',   av:'🧙', name:'Мастер бонусов',     desc:'Подбери 15 бонусов (🌟 ❄️ 🧲 🛡️)',               t:15,   cur:s=>s.powers},
   {id:'boss1',   av:'👾', name:'Охотник на боссов',  desc:'Победи босса в Boss Fight',                   t:1,    cur:s=>s.bosses},
   {id:'boss3',   av:'🐉', name:'Гроза боссов',       desc:'Победи 3 боссов за одну игру',                t:3,    cur:s=>s.bossBest},
   {id:'level5',  av:'🧑‍🚀', name:'Космонавт',          desc:'Дойди до 5 уровня в Levels',                  t:5,    cur:s=>s.maxLevel},
@@ -996,11 +1028,12 @@ const ACH = [
   {id:'daily3',  av:'🦉', name:'Постоянство',        desc:'Сыграй в Daily в 3 разных дня',               t:3,    cur:s=>s.dailyDays.length},
   {id:'blitz40', av:'⚡', name:'Молния',             desc:'Набери 40 очков в Blitz',                     t:40,   cur:s=>s.blitzBest},
   {id:'inf100',  av:'🛸', name:'Бессмертный',        desc:'Набери 100 очков в Infinite',                 t:100,  cur:s=>s.infBest},
+  {id:'surv60', av:'🪂', name:'Выживший',           desc:'Набери 60 очков в Survival',                  t:60,   cur:s=>s.survBest},
   {id:'zen5',    av:'🧘', name:'Дзен',               desc:'Сыграй 5 партий в Zen',                       t:5,    cur:s=>s.zenGames},
   {id:'online',  av:'🦅', name:'В топе',             desc:'Отправь результат в онлайн-топ',              t:1,    cur:s=>s.online},
 ];
 const defStats = () => ({games:0,hits:0,gems:0,powers:0,bosses:0,maxCombo:1,maxScore:0,cleanBest:0,bossBest:0,
-                         maxLevel:0,wins:0,blitzBest:0,infBest:0,zenGames:0,dailyDays:[],online:0});
+                         maxLevel:0,wins:0,blitzBest:0,infBest:0,survBest:0,zenGames:0,dailyDays:[],online:0});
 let prof = {avatar:'⭐', ach:{}, s:defStats()};
 try{
   const p = JSON.parse(localStorage.getItem('srProf')||'null');
@@ -1024,6 +1057,7 @@ function recordGame(won){
   if(mode==='levels'){ s.maxLevel = mx(s.maxLevel,currentLevel); if(won) s.wins++; }
   if(mode==='blitz') s.blitzBest = mx(s.blitzBest,score);
   if(mode==='infinite') s.infBest = mx(s.infBest,score);
+  if(mode==='survival') s.survBest = mx(s.survBest,score);
   if(mode==='zen') s.zenGames++;
   if(mode==='daily' && !s.dailyDays.includes(dayKey())) s.dailyDays.push(dayKey());
   return checkAch();
@@ -1034,7 +1068,7 @@ let profFrom = 'menu', viewing = null;
 function renderProfile(){
   const own = !viewing, P = own ? prof : viewing.p;
   $('avBlock').style.display = own ? '' : 'none';
-  $('profAv').textContent = P.avatar;
+  setAv($('profAv'),P.avatar,46);
   $('profName').textContent = own ? (gUser ? playerName() : 'Гость') : viewing.name;
   $('profSub').textContent = `Партий: ${P.s.games} · Поймано: ${P.s.hits}\nДостижения: ${Object.keys(P.ach).length}/${ACH.length}`;
   $('profSub').style.whiteSpace = 'pre-line';
@@ -1042,7 +1076,7 @@ function renderProfile(){
     const owned = ownedAvatars(), g = $('avGrid'); g.innerHTML = '';
     AV_FREE.concat(ACH.map(a=>a.av)).forEach(av=>{
       const has = owned.includes(av), d = document.createElement('div');
-      d.className = 'av'+(av===prof.avatar?' sel':'')+(has?'':' lock'); d.textContent = has ? av : '🔒';
+      d.className = 'av'+(av===prof.avatar?' sel':'')+(has?'':' lock'); if(has) setAv(d,av,34); else d.textContent = '🔒';
       d.onclick = ()=>{
         if(has){ prof.avatar = av; saveProf(); refreshNickBtn(); renderProfile();
                  $('avHint').textContent = 'Аватарка выбрана. В топе обновится после следующего отправленного результата.'; }
@@ -1056,7 +1090,7 @@ function renderProfile(){
     const done = !!P.ach[a.id], cur = Math.min(a.cur(P.s),a.t), d = document.createElement('div');
     d.className = 'ach'+(done?' done':'');
     d.innerHTML = `<div class="ach-ic">${a.av}</div><div class="ach-body"><div class="ach-name">${a.name}</div><div class="ach-desc">${a.desc}</div><div class="ach-track"><div class="ach-fill" style="width:${cur/a.t*100}%"></div></div></div><div class="ach-n">${done?'✔':cur+'/'+a.t}</div>`;
-    L.appendChild(d);
+    setAv(d.querySelector('.ach-ic'),a.av,30); L.appendChild(d);
   });
 }
 function openProfile(from){
@@ -1171,7 +1205,7 @@ function lbCol(m){ return m==='rating' ? 'rating_'+dayKey() : 'scores_' + (m==='
 function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,16); }
 function playerName(){ return gUser ? (cleanNick((gUser.displayName||'').split(' ')[0]) || 'Игрок') : ''; }
 function refreshNickBtn(){
-  $('profBtn').textContent = prof.avatar+' '+(gUser ? playerName() : 'ГОСТЬ');
+  { const pb = $('profBtn'); pb.textContent = ''; const im = emImg(prof.avatar,16); im.style.display = 'inline-block'; im.style.verticalAlign = 'middle'; im.style.marginRight = '6px'; pb.append(im, gUser ? playerName() : 'ГОСТЬ'); }
   const lbl = gUser ? '🚪 Выйти из аккаунта' : '🔑 Войти через Google';
   const a = $('authBtn'); if(a) a.textContent = lbl;
   const o = $('outBtn'); if(o) o.textContent = lbl;
@@ -1243,8 +1277,8 @@ async function renderChampion(){
       sub.textContent = 'Сыграй во всех режимах и займи его!'; box.onclick = null; box.style.cursor = 'default';
     } else {
       const r = rows[0];
-      av.textContent = r.av; n.textContent = r.name;
-      sub.textContent = 'Средний счёт: '+(r.score/7).toFixed(1)+' · режимов: '+r.n+'/7';
+      setAv(av,r.av,42); n.textContent = r.name;
+      sub.textContent = 'Средний счёт: '+(r.score/MODE_IDS.length).toFixed(1)+' · режимов: '+r.n+'/'+MODE_IDS.length;
       box.style.cursor = 'pointer'; box.onclick = ()=>openPlayer(r.uid, r.name, r.av);
     }
     avw.append(crown, av); info.append(t, n, sub); box.append(avw, info);
@@ -1264,15 +1298,15 @@ async function showTop(m){
     const rows = await cachedTop(m);
     if(lbMode!==m) return;
     box.innerHTML = '';
-    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">Рейтинг дня — средний лучший счёт за сегодня по всем 7 режимам (несыгранный режим = 0). Сбрасывается каждый день.</div>');
+    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">Рейтинг дня — средний лучший счёт за сегодня по всем '+MODE_IDS.length+' режимам (несыгранный режим = 0). Сбрасывается каждый день.</div>');
     if(!rows.length){ box.insertAdjacentHTML('beforeend','<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'); return; }
     rows.forEach((r,i)=>{
       const d = document.createElement('div'); d.className = 'lb-row'+(gUser && r.uid===gUser.uid?' lb-me':'');
       const p = document.createElement('div'); p.className = 'lb-pos'; p.textContent = i+1;
       const n = document.createElement('div'); n.className = 'lb-name'; n.textContent = r.name;
-      if(m==='rating'){ const sm = document.createElement('span'); sm.className = 'lb-sub'; sm.textContent = '  '+r.n+'/7'; n.appendChild(sm); }
-      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = m==='rating' ? (r.score/7).toFixed(1) : r.score;
-      const av = document.createElement('div'); av.className = 'lb-av'; av.textContent = r.av;
+      if(m==='rating'){ const sm = document.createElement('span'); sm.className = 'lb-sub'; sm.textContent = '  '+r.n+'/'+MODE_IDS.length; n.appendChild(sm); }
+      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = m==='rating' ? (r.score/MODE_IDS.length).toFixed(1) : r.score;
+      const av = document.createElement('div'); av.className = 'lb-av'; setAv(av,r.av,22);
       d.append(p,av,n,s);
       d.onclick = ()=>openPlayer(r.uid, r.name, r.av);
       box.appendChild(d);
