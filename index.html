@@ -310,8 +310,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
   <div class="panel-stats" id="overStats"></div>
   <div class="panel-sub" id="overMsg">—</div>
   <div class="nick-row hidden" id="nickRow">
-    <input id="nickInput" maxlength="12" placeholder="Твой ник" autocomplete="off">
-    <button class="btn" style="padding:11px 18px" onclick="saveNickAndSubmit()">В топ</button>
+    <button class="btn" onclick="googleSignIn()">Войти через Google</button>
   </div>
   <div class="panel-sub" id="lbStatus"></div>
   <div class="btn-row">
@@ -747,8 +746,8 @@ function endGame(won=false){
   submitted = false; $('lbStatus').textContent = '';
   hide('nickRow');
   if(LB_ON && score>0){
-    if(nick) submitScore();
-    else { show('nickRow'); $('lbStatus').textContent = 'Введи ник, чтобы попасть в топ'; }
+    if(gUser) submitScore();
+    else { show('nickRow'); $('lbStatus').textContent = 'Войди через Google, чтобы попасть в топ'; }
   }
 }
 
@@ -884,34 +883,46 @@ function render(dt){
   ctx.restore();
 }
 
-// ══════════════ ONLINE LEADERBOARD (Firebase Firestore, REST) ══════════════
-// Заполни эти две строки данными из Firebase (см. инструкцию). Пока пусто — игра работает как раньше, без топа.
+// ══════════════ ONLINE LEADERBOARD (Firebase: вход через Google + Firestore REST) ══════════════
 const FIREBASE = { apiKey: 'AIzaSyC7MwCmyyU0pjdXJnHXbQD2eQ51Wver5nM', projectId: 'star-rush-18bb7' };
 const LB_ON = !!(FIREBASE.apiKey && FIREBASE.projectId);
 const FS = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;
-let nick = '', submitted = false, lbMode = 'classic';
-try { nick = localStorage.getItem('srNick') || ''; } catch(e) {}
+let gUser = null, submitted = false, lbMode = 'classic', lbFrom = 'menu';
 
 function lbCol(m){ return 'scores_' + (m==='daily' ? 'daily_'+dayKey() : m); }
-function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,12); }
-function refreshNickBtn(){ $('nickBtn').textContent = '👤 ' + (nick || 'НИК'); }
+function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,16); }
+function playerName(){ return gUser ? (cleanNick((gUser.displayName||'').split(' ')[0]) || 'Игрок') : ''; }
+function refreshNickBtn(){ $('nickBtn').textContent = gUser ? '👤 '+playerName() : '👤 ВОЙТИ'; }
 
-async function submitScore(){
-  if(!LB_ON || submitted || score<=0 || !nick) return;
-  submitted = true; $('lbStatus').textContent = 'Отправляю результат…';
-  try{
-    const r = await fetch(`${FS}/${lbCol(mode)}?key=${FIREBASE.apiKey}`, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({fields:{name:{stringValue:nick}, score:{integerValue:String(score)}, t:{integerValue:String(Date.now())}}})
-    });
-    $('lbStatus').textContent = r.ok ? '✅ Результат в топе!' : '⚠️ Не удалось отправить';
-    if(!r.ok) submitted = false;
-  }catch(e){ submitted = false; $('lbStatus').textContent = '⚠️ Нет связи с сервером'; }
+// вызывается из модуля Firebase при входе/выходе
+window.onSrAuth = u => {
+  gUser = u; refreshNickBtn();
+  if(u && state==='over' && !submitted && score>0){ hide('nickRow'); submitScore(); }
+};
+async function googleSignIn(){
+  if(!window.srAuth){ alert('Вход недоступен: не загрузился Google. Проверь интернет и обнови страницу.'); return; }
+  try{ await srAuth.signIn(); }
+  catch(e){ alert('Не удалось войти: '+(e.code||e.message)); }
 }
-function saveNickAndSubmit(){
-  const v = cleanNick($('nickInput').value); if(!v) return;
-  nick = v; try{ localStorage.setItem('srNick',nick); }catch(e){}
-  hide('nickRow'); refreshNickBtn(); submitScore();
+async function submitScore(){
+  if(!LB_ON || submitted || score<=0 || !gUser || !window.srAuth) return;
+  submitted = true;
+  const m = mode, sc = score, name = playerName();
+  $('lbStatus').textContent = 'Отправляю результат…';
+  try{
+    const tok = await srAuth.token();
+    const h = {'Content-Type':'application/json', 'Authorization':'Bearer '+tok};
+    const url = `${FS}/${lbCol(m)}/${gUser.uid}?key=${FIREBASE.apiKey}`;
+    const g = await fetch(url, {headers:h});
+    if(g.ok){
+      const d = await g.json(), old = Number(d.fields.score.integerValue);
+      if(old>=sc){ $('lbStatus').textContent = '🏆 Твой рекорд в топе: '+old; return; }
+    } else if(g.status!==404) throw new Error('get '+g.status);
+    const r = await fetch(url, {method:'PATCH', headers:h,
+      body: JSON.stringify({fields:{name:{stringValue:name}, score:{integerValue:String(sc)}, t:{integerValue:String(Date.now())}}})});
+    if(!r.ok) throw new Error('save '+r.status);
+    $('lbStatus').textContent = '✅ Новый результат в топе!';
+  }catch(e){ submitted = false; $('lbStatus').textContent = '⚠️ Не удалось отправить ('+(e.message||'ошибка')+')'; }
 }
 async function fetchTop(m){
   const r = await fetch(`${FS}:runQuery?key=${FIREBASE.apiKey}`, {
@@ -920,7 +931,7 @@ async function fetchTop(m){
   });
   if(!r.ok) throw new Error('http '+r.status);
   const j = await r.json();
-  return j.filter(x=>x.document).map(x=>({name:x.document.fields.name.stringValue, score:Number(x.document.fields.score.integerValue)}));
+  return j.filter(x=>x.document).map(x=>({uid:x.document.name.split('/').pop(), name:x.document.fields.name.stringValue, score:Number(x.document.fields.score.integerValue)}));
 }
 async function showTop(m){
   lbMode = m;
@@ -936,7 +947,7 @@ async function showTop(m){
     box.innerHTML = '';
     if(!rows.length){ box.innerHTML = '<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'; return; }
     rows.forEach((r,i)=>{
-      const d = document.createElement('div'); d.className = 'lb-row'+(r.name===nick?' lb-me':'');
+      const d = document.createElement('div'); d.className = 'lb-row'+(gUser && r.uid===gUser.uid?' lb-me':'');
       const p = document.createElement('div'); p.className = 'lb-pos'; p.textContent = i+1;
       const n = document.createElement('div'); n.className = 'lb-name'; n.textContent = r.name;
       const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = r.score;
@@ -944,7 +955,6 @@ async function showTop(m){
     });
   }catch(e){ if(lbMode===m) box.innerHTML = '<div class="panel-sub">⚠️ Не удалось загрузить топ</div>'; }
 }
-let lbFrom = 'menu';
 function openTop(m){
   lbFrom = state==='over' ? 'over' : 'menu';
   hide('menuScreen'); hide('overPanel'); show('lbPanel'); showTop(m||'classic');
@@ -953,7 +963,10 @@ function closeTop(){ hide('lbPanel'); if(lbFrom==='over') show('overPanel'); els
 function setupLeaderboardUI(){
   if(!LB_ON) return;
   $('nickBtn').style.display = ''; $('topBtn').style.display = ''; $('overTopBtn').style.display = '';
-  $('nickBtn').onclick = ()=>{ const v = cleanNick(prompt('Твой ник (до 12 символов):', nick)||''); if(v){ nick=v; try{localStorage.setItem('srNick',nick);}catch(e){} refreshNickBtn(); } };
+  $('nickBtn').onclick = ()=>{
+    if(!gUser) googleSignIn();
+    else if(confirm('Выйти из аккаунта '+playerName()+'?')) srAuth.signOut();
+  };
   refreshNickBtn();
 }
 
@@ -967,6 +980,25 @@ function frame(ts){
 
 refreshMute(); setupLeaderboardUI(); goMenu();
 requestAnimationFrame(frame);
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+const app = initializeApp({apiKey:FIREBASE.apiKey, authDomain:FIREBASE.projectId+'.firebaseapp.com', projectId:FIREBASE.projectId});
+const auth = getAuth(app);
+window.srAuth = {
+  async signIn(){
+    const p = new GoogleAuthProvider();
+    try{ await signInWithPopup(auth,p); }
+    catch(e){
+      if(e.code==='auth/popup-blocked' || e.code==='auth/operation-not-supported-in-this-environment') await signInWithRedirect(auth,p);
+      else if(e.code!=='auth/popup-closed-by-user' && e.code!=='auth/cancelled-popup-request') throw e;
+    }
+  },
+  signOut: ()=>signOut(auth),
+  token: ()=>auth.currentUser ? auth.currentUser.getIdToken() : null
+};
+onAuthStateChanged(auth, u=>{ if(window.onSrAuth) window.onSrAuth(u); });
 </script>
 </body>
 </html>
