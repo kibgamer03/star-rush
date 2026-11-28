@@ -325,7 +325,25 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
 :root[data-theme="paper"] .logo{font-family:'Caveat',cursive;font-size:clamp(54px,15vw,100px);letter-spacing:2px;text-transform:none;}
 :root[data-theme="paper"] .hud-card,:root[data-theme="paper"] .stat-card,:root[data-theme="paper"] .lb-row,:root[data-theme="paper"] .ach,:root[data-theme="paper"] .set-sec{box-shadow:1px 2px 0 rgba(60,40,20,.14);}
 
-/* ══════════ SETTINGS ══════════ */
+/* ══════════ EXTRA ══════════ */
+@keyframes hudShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.hud-card.shake{animation:hudShake .4s ease;border-color:#ff2d78;box-shadow:0 0 14px rgba(255,45,120,.65);}
+.lb-sub{font-size:10px;color:rgba(var(--mt),.65);}
+.theme-info{font-size:12px;line-height:1.5;color:rgba(var(--mt),.9);text-align:center;}
+.champ{width:100%;max-width:380px;display:flex;align-items:center;gap:16px;padding:18px 16px 14px;border-radius:18px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,rgba(var(--go),.26),rgba(var(--go),.06));border:2px solid var(--gold);animation:champGlow 3s ease-in-out infinite;}
+.champ::before{content:'';position:absolute;top:0;left:-60%;width:35%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.3),transparent);transform:skewX(-20deg);animation:champShine 4.5s ease-in-out infinite;pointer-events:none;}
+@keyframes champShine{0%{left:-60%}60%,100%{left:130%}}
+@keyframes champGlow{0%,100%{box-shadow:0 0 16px rgba(var(--go),.3)}50%{box-shadow:0 0 34px rgba(var(--go),.6)}}
+.champ-avw{position:relative;flex-shrink:0;margin-top:8px;}
+.champ-crown{position:absolute;top:-20px;left:50%;transform:translateX(-50%) rotate(-8deg);font-size:26px;filter:drop-shadow(0 0 8px rgba(255,215,0,.8));}
+.champ-av{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;font-size:36px;border:2px solid var(--gold);background:rgba(var(--pn),.65);}
+.champ-info{min-width:0;flex:1;}
+.champ-title{font-family:var(--fh);font-size:10px;letter-spacing:4px;color:var(--gold);}
+.champ-name{font-family:var(--fh);font-size:20px;font-weight:700;margin:3px 0;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.champ-sub{font-size:12px;color:rgba(var(--mt),.85);}
+
+/* ══════════ SETTINGS ══════════
 .logo-star img{width:64px;height:64px;display:block;}
 .back-top{align-self:flex-start;padding:8px 18px;position:sticky;top:0;z-index:3;background:rgba(var(--pn),.92);}
 .set-sec{width:100%;max-width:380px;display:flex;flex-direction:column;gap:10px;background:rgba(var(--pn),.6);border:1px solid rgba(var(--wh),.1);border-radius:16px;padding:14px;}
@@ -427,6 +445,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
 <!-- ══════════════ LEADERBOARD ══════════════ -->
 <div class="panel hidden" id="lbPanel" style="justify-content:flex-start;padding-top:40px">
   <div class="panel-title" style="color:var(--gold);text-shadow:0 0 30px rgba(255,215,0,.4);">🏆 Топ игроков</div>
+  <div class="champ" id="champ"></div>
   <div class="tabs" id="lbTabs"></div>
   <div class="panel-sub" style="font-size:11px;margin-top:-6px">Нажми на игрока, чтобы открыть его профиль</div>
   <div class="lb-list" id="lbList"></div>
@@ -468,6 +487,11 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:none;}
     <div class="set-note">Фон «Космос»: туманность Киля, NASA / ESA / Hubble SM4 ERO Team (Wikimedia Commons).</div>
   </div>
   <div class="set-sec">
+    <div class="set-h">Аккаунт</div>
+    <div class="set-note" id="acctInfo"></div>
+    <button class="btn btn-ghost" id="outBtn" onclick="authAction()">🔑 Войти через Google</button>
+  </div>
+  <div class="set-sec">
     <div class="set-h">Данные</div>
     <button class="btn btn-ghost btn-danger" id="delBtn">🗑 Удалить профиль</button>
     <div class="set-note">Удалит прогресс, достижения и рекорды на этом устройстве. Если ты вошёл через Google, то ещё и онлайн-профиль и твои результаты в топе. Это нельзя отменить.</div>
@@ -507,7 +531,7 @@ const TYPES = [
   {kind:'gem',   emoji:'💎', pts:5,  color:'#00f5ff', r:20, w:14},
   {kind:'meteor',emoji:'☄️', pts:3,  color:'#ff8c00', r:18, w:14},
   {kind:'clock', emoji:'🌀', pts:0,  time:3, color:'#b400ff', r:22, w:10},
-  {kind:'bomb',  emoji:'💀', pts:-5, color:'#ff2d78', r:22, w:10},
+  {kind:'bomb',  emoji:'💣', pts:-5, color:'#ff2d78', r:22, w:10},
   {kind:'heart', emoji:'❤️', pts:0,  color:'#ff2d78', r:18, w:6},
   {kind:'gold',  emoji:'🌟', pts:0,  color:'#fff27a', r:22, w:4},
   {kind:'freeze',emoji:'❄️', pts:0,  color:'#7dd3fc', r:22, w:4},
@@ -521,7 +545,7 @@ let score = 0, timeLeft = 30, combo = 1, comboTimer = 0, prevBest = 0;
 let objects = [], particles = [], bgStars = [], shoots = [];
 let spawnTimer = 0, lastTime = performance.now(), T = 0, shake = 0, shootTimer = 3;
 let fx = {x2:0, freeze:0, magnet:0};
-let stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0};
+let stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0, time:0};
 let currentLevel = 1, xpNeeded = 10, xpProgress = 0;   // levels
 let lives = 5, infiniteSpeed = 1;                        // infinite
 let bossNum = 0, boss = null, bossCool = 0;              // boss
@@ -532,11 +556,11 @@ let rnd = Math.random;
 // ══════════════ THEMES & SETTINGS ══════════════
 const NEB = "https://upload.wikimedia.org/wikipedia/commons/thumb/0/07/Carina_Nebula_in_visible_light_%28captured_by_the_Hubble_Space_Telescope%29.jpg/1280px-Carina_Nebula_in_visible_light_%28captured_by_the_Hubble_Space_Telescope%29.jpg";
 const THEMES = {
-  neon:    {name:'Неон',        icon:'🌌', prev:'linear-gradient(135deg,#0a0420,#4a0e8f 55%,#ff2d78)', tx:'#00f5ff', star:'255,255,255', sa:1,  cur:'0,245,255',  lighter:true,  meta:'#04020f'},
-  space:   {name:'Космос',      icon:'🪐', prev:'url("'+NEB+'") center/cover',                          tx:'#ffffff', star:'255,255,255', sa:1,  cur:'0,245,255',  lighter:true,  meta:'#04020f'},
-  minimal: {name:'Минимализм',  icon:'◻️', prev:'radial-gradient(rgba(0,0,0,.14) 1px,transparent 1px) 0 0/10px 10px,#f5f6f8', tx:'#2563eb', star:'40,50,80', sa:.5, cur:'37,99,235', lighter:false, meta:'#f5f6f8'},
-  paper:   {name:'Бумага',      icon:'📝', prev:'repeating-linear-gradient(#f1e7d0 0 15px,#c3d2e4 15px 16px)', tx:'#b5382e', star:'90,65,35', sa:.55, cur:'43,93,138', lighter:false, meta:'#f1e7d0'},
-  retro:   {name:'Ретро',       icon:'👾', prev:'linear-gradient(#050805,#0a2a10)',                     tx:'#33ff66', star:'51,255,102',  sa:.8, cur:'51,255,102', lighter:true,  meta:'#050805'},
+  neon:    {name:'Неон', desc:'Тёмный космос с неоновым свечением. Классический вид игры.',        icon:'🌌', prev:'linear-gradient(135deg,#0a0420,#4a0e8f 55%,#ff2d78)', tx:'#00f5ff', star:'255,255,255', sa:1,  cur:'0,245,255',  lighter:true,  meta:'#04020f'},
+  space:   {name:'Космос', desc:'Настоящее фото туманности Киля (NASA / ESA / Hubble) на фоне. Фото: Wikimedia Commons.',      icon:'🪐', prev:'url("'+NEB+'") center/cover',                          tx:'#ffffff', star:'255,255,255', sa:1,  cur:'0,245,255',  lighter:true,  meta:'#04020f'},
+  minimal: {name:'Минимализм', desc:'Светлый чистый интерфейс без свечения и лишних эффектов.',  icon:'◻️', prev:'radial-gradient(rgba(0,0,0,.14) 1px,transparent 1px) 0 0/10px 10px,#f5f6f8', tx:'#2563eb', star:'40,50,80', sa:.5, cur:'37,99,235', lighter:false, meta:'#f5f6f8'},
+  paper:   {name:'Бумага', desc:'Тетрадный лист: линейки, бумажная текстура и рукописный шрифт.',      icon:'📝', prev:'repeating-linear-gradient(#f1e7d0 0 15px,#c3d2e4 15px 16px)', tx:'#b5382e', star:'90,65,35', sa:.55, cur:'43,93,138', lighter:false, meta:'#f1e7d0'},
+  retro:   {name:'Ретро', desc:'Зелёный терминал со сканлайнами и моноширинным шрифтом.',       icon:'👾', prev:'linear-gradient(#050805,#0a2a10)',                     tx:'#33ff66', star:'51,255,102',  sa:.8, cur:'51,255,102', lighter:true,  meta:'#050805'},
 };
 let theme = 'neon';
 try{ theme = localStorage.getItem('srTheme') || 'neon'; }catch(e){}
@@ -582,14 +606,14 @@ async function deleteProfile(){
     try{
       const h = await authHeaders();
       const cols = Object.keys(MODES).filter(m=>m!=='daily').map(m=>'scores_'+m).concat(['scores_daily_'+dayKey()]);
-      const urls = [`${FS}/profiles/${u}`].concat(cols.map(c=>`${FS}/${c}/${u}`));
+      const urls = [`${FS}/profiles/${u}`, `${FS}/rating_${dayKey()}/${u}`].concat(cols.map(c=>`${FS}/${c}/${u}`));
       const res = await Promise.all(urls.map(x=>fetch(x+'?key='+FIREBASE.apiKey, {method:'DELETE', headers:h})));
       if(res.some(r=>!r.ok && r.status!==404)) err = true;
     }catch(e){ err = true; }
   }
   best = {}; saveBest();
   prof = {avatar:'⭐', ach:{}, s:defStats()};
-  try{ localStorage.removeItem('srProf'); }catch(e){}
+  try{ localStorage.removeItem('srProf'); localStorage.removeItem('srDay'); }catch(e){}
   topCache = {};
   if(window.srAuth && gUser){ try{ await srAuth.signOut(); }catch(e){} }
   refreshNickBtn(); buildMenu();
@@ -691,7 +715,7 @@ function restartGame(){
   hideAll();
   score = 0; combo = 1; comboTimer = 0; objects = []; particles = []; spawnTimer = 0; shake = 0;
   fx = {x2:0, freeze:0, magnet:0};
-  stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0};
+  stats = {hits:0, miss:0, maxCombo:1, bombs:0, gems:0, powers:0, time:0};
   boss = null; bossNum = 0; bossCool = .6;
   prevBest = best[key()] || 0;
   rnd = mode==='daily' ? mulberry32(hashStr('star-rush-'+dayKey())) : Math.random;
@@ -815,6 +839,10 @@ function flashScreen(color){
   d.className = 'flash'; d.style.background = color;
   document.body.appendChild(d); setTimeout(()=>d.remove(),350);
 }
+function shakeScore(){
+  const el = $('sv').parentElement; el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake');
+  setTimeout(()=>el.classList.remove('shake'),450);
+}
 function announce(text,color){
   const el = document.createElement('div');
   el.className = 'level-announce'; el.textContent = text; if(color){ el.style.color=color; el.style.textShadow='0 0 40px '+color; }
@@ -868,7 +896,7 @@ function collect(o,x,y){
   switch(o.kind){
     case 'bomb':
       score = Math.max(0,score-5); combo = 1; comboTimer = 0; stats.bombs++;
-      popText(x,y,'-5 💀','#ff2d78'); flashScreen('rgba(255,45,120,.35)'); shake = 14; sfx('bomb'); vib(90);
+      popText(x,y,'-5 💣','#ff2d78'); flashScreen('rgba(255,45,120,.35)'); shake = 10; shakeScore(); sfx('bomb'); vib(90);
       if(mode==='infinite'){ lives = Math.max(0,lives-1); if(lives<=0){ endGame(); return; } }
       return;
     case 'heart':
@@ -940,13 +968,25 @@ function nextLevel(){
 }
 
 // ══════════════ END GAME ══════════════
+// Простой античит: проверяем, что счёт физически возможен для числа пойманных объектов и времени игры.
+function suspicious(){
+  const g = stats, t = Math.max(g.time,.5);
+  let cap = g.hits*80;                                   // максимум за один объект: 5 очков x комбо 8 x бонус x2
+  for(let i=0;i<bossNum;i++) cap += 25+i*10;             // бонусы за боссов
+  if(score > cap) return 'score';
+  if(g.hits > 30 && g.hits/t > 20) return 'rate';       // нереальная скорость кликов
+  if(score > 40 && t < 3) return 'time';
+  return '';
+}
 function endGame(won=false){
   if(state==='over') return;
   state = 'over';
-  const k = key(), newRec = score>prevBest && score>0;
-  if(score>(best[k]||0)){ best[k] = score; saveBest(); }
+  const k = key(), cheat = suspicious();
+  if(cheat){ best[k] = prevBest; saveBest(); }
+  const newRec = !cheat && score>prevBest && score>0;
+  if(!cheat && score>(best[k]||0)){ best[k] = score; saveBest(); }
   hideAll();
-  const fresh = recordGame(won);
+  const fresh = cheat ? [] : recordGame(won);
   $('overAch').innerHTML = fresh.map(a=>`🏆 Достижение: ${a.name}<br>Новая аватарка: ${a.av}`).join('<br>');
   const t = $('overTitle');
   t.textContent = won ? '🏆 Победа!' : 'Игра окончена';
@@ -960,7 +1000,7 @@ function endGame(won=false){
   else if(mode==='boss') cards.push(['Боссов',bossNum]);
   else cards.push(['Бомб',stats.bombs]);
   $('overStats').innerHTML = cards.map(c=>`<div class="stat-card"><div class="stat-label">${c[0]}</div><div class="stat-val"${c[2]?` style="font-size:${c[2]}px"`:''}>${c[1]}</div></div>`).join('');
-  $('overMsg').textContent = mode==='daily' ? '📅 Возвращайся завтра — будет новое поле!' :
+  $('overMsg').textContent = cheat ? '🚫 Результат не засчитан: античит заметил подозрительную игру.' : mode==='daily' ? '📅 Возвращайся завтра — будет новое поле!' :
       score>=100 ? '🏆 Легенда! Невероятный результат!' :
       score>=60  ? '🌟 Отлично! Ты настоящий охотник звёзд!' :
       score>=30  ? '✨ Хорошо! Ещё немного практики!' : '🚀 Начало пути. Попробуй ещё раз!';
@@ -968,7 +1008,9 @@ function endGame(won=false){
   show('overPanel');
   submitted = false; $('lbStatus').textContent = '';
   hide('nickRow');
-  if(LB_ON && score>0){
+  if(cheat) $('lbStatus').textContent = '🚫 В топ не отправлено';
+  if(!cheat && score>0) noteDay(mode,score);
+  if(LB_ON && score>0 && !cheat){
     if(gUser) submitScore();
     else { show('nickRow'); $('lbStatus').textContent = 'Войди через Google, чтобы попасть в топ'; }
   }
@@ -1280,12 +1322,46 @@ async function cachedTop(m){
   const rows = await fetchTop(m); topCache[k] = {t:Date.now(), rows}; return rows;
 }
 
-function lbCol(m){ return 'scores_' + (m==='daily' ? 'daily_'+dayKey() : m); }
+const MODE_IDS = Object.keys(MODES);
+function loadDay(){
+  try{ const d = JSON.parse(localStorage.getItem('srDay')||'null'); if(d && d.d===dayKey()) return d; }catch(e){}
+  return {d:dayKey(), m:{}};
+}
+function noteDay(m,sc){
+  const d = loadDay(); d.m[m] = Math.max(d.m[m]||0, sc);
+  try{ localStorage.setItem('srDay', JSON.stringify(d)); }catch(e){}
+}
+// рейтинг дня = сумма лучших счетов за сегодня по всем 7 режимам (в топе показывается среднее = сумма / 7)
+async function pushRating(){
+  if(!LB_ON || !gUser || !window.srAuth) return;
+  try{
+    const mm = Object.assign({}, loadDay().m), h = await authHeaders();
+    const url = `${FS}/rating_${dayKey()}/${gUser.uid}?key=${FIREBASE.apiKey}`;
+    const g = await fetch(url, {headers:h});
+    if(g.ok){
+      const j = await g.json();
+      for(const id of MODE_IDS){ const f = j.fields && j.fields['m_'+id]; if(f) mm[id] = Math.max(mm[id]||0, Number(f.integerValue)); }
+    } else if(g.status!==404) return;
+    const fields = {name:{stringValue:playerName()}, av:{stringValue:prof.avatar}, t:{integerValue:String(Date.now())}};
+    let sum = 0;
+    for(const id of MODE_IDS){ const v = Math.min(3000, mm[id]||0); fields['m_'+id] = {integerValue:String(v)}; sum += v; }
+    fields.sum = {integerValue:String(sum)};
+    const r = await fetch(url, {method:'PATCH', headers:h, body:JSON.stringify({fields})});
+    if(r.ok) topCache = {};
+  }catch(e){}
+}
+
+function lbCol(m){ return m==='rating' ? 'rating_'+dayKey() : 'scores_' + (m==='daily' ? 'daily_'+dayKey() : m); }
 function cleanNick(s){ return (s||'').replace(/[<>]/g,'').trim().slice(0,16); }
 function playerName(){ return gUser ? (cleanNick((gUser.displayName||'').split(' ')[0]) || 'Игрок') : ''; }
 function refreshNickBtn(){
   $('profBtn').textContent = prof.avatar+' '+(gUser ? playerName() : 'ГОСТЬ');
-  const a = $('authBtn'); if(a) a.textContent = gUser ? '🚪 Выйти из аккаунта' : '🔑 Войти через Google';
+  const lbl = gUser ? '🚪 Выйти из аккаунта' : '🔑 Войти через Google';
+  const a = $('authBtn'); if(a) a.textContent = lbl;
+  const o = $('outBtn'); if(o) o.textContent = lbl;
+  const ai = $('acctInfo'); if(ai) ai.textContent = gUser
+    ? 'Ты вошёл как '+playerName()+'. Выход не удаляет профиль: прогресс останется на устройстве и в аккаунте.'
+    : 'Ты играешь как гость. Войди через Google, чтобы попасть в топ и сохранять профиль онлайн.';
 }
 
 // вызывается из модуля Firebase при входе/выходе
@@ -1312,42 +1388,76 @@ async function submitScore(){
     const g = await fetch(url, {headers:h});
     if(g.ok){
       const d = await g.json(), old = Number(d.fields.score.integerValue);
-      if(old>sc){ $('lbStatus').textContent = '🏆 Твой рекорд в топе: '+old; return; }
+      if(old>sc){ $('lbStatus').textContent = '🏆 Твой рекорд в топе: '+old; pushRating(); return; }
     } else if(g.status!==404) throw new Error('get '+g.status);
     const r = await fetch(url, {method:'PATCH', headers:h,
       body: JSON.stringify({fields:{name:{stringValue:name}, score:{integerValue:String(sc)}, t:{integerValue:String(Date.now())}, av:{stringValue:prof.avatar}}})});
     if(!r.ok) throw new Error('save '+r.status);
-    topCache = {}; prof.s.online++; const fr = checkAch();
+    await pushRating(); topCache = {}; prof.s.online++; const fr = checkAch();
     $('lbStatus').textContent = '✅ Результат в топе!' + fr.map(a=>' 🏆 '+a.name+' → '+a.av).join('');
   }catch(e){ submitted = false; $('lbStatus').textContent = '⚠️ Не удалось отправить ('+(e.message||'ошибка')+')'; }
 }
 async function fetchTop(m){
+  const f = m==='rating' ? 'sum' : 'score';
   const r = await fetch(`${FS}:runQuery?key=${FIREBASE.apiKey}`, {
     method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({structuredQuery:{from:[{collectionId:lbCol(m)}], orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}], limit:10}})
+    body: JSON.stringify({structuredQuery:{from:[{collectionId:lbCol(m)}], orderBy:[{field:{fieldPath:f},direction:'DESCENDING'}], limit:10}})
   });
   if(!r.ok) throw new Error('http '+r.status);
   const j = await r.json();
-  return j.filter(x=>x.document).map(x=>({uid:x.document.name.split('/').pop(), av:(x.document.fields.av&&x.document.fields.av.stringValue)||'⭐', name:x.document.fields.name.stringValue, score:Number(x.document.fields.score.integerValue)}));
+  return j.filter(x=>x.document).map(x=>{
+    const F = x.document.fields;
+    return {uid:x.document.name.split('/').pop(), av:(F.av&&F.av.stringValue)||'⭐', name:F.name.stringValue,
+            score:Number(F[f].integerValue), n:MODE_IDS.filter(id=>F['m_'+id] && Number(F['m_'+id].integerValue)>0).length};
+  });
+}
+// «Игрок дня» — отдельное почётное место над списком
+async function renderChampion(){
+  const box = $('champ');
+  try{
+    const rows = await cachedTop('rating');
+    box.innerHTML = '';
+    const avw = document.createElement('div'); avw.className = 'champ-avw';
+    const crown = document.createElement('div'); crown.className = 'champ-crown'; crown.textContent = '👑';
+    const av = document.createElement('div'); av.className = 'champ-av';
+    const info = document.createElement('div'); info.className = 'champ-info';
+    const t = document.createElement('div'); t.className = 'champ-title'; t.textContent = 'ИГРОК ДНЯ';
+    const n = document.createElement('div'); n.className = 'champ-name';
+    const sub = document.createElement('div'); sub.className = 'champ-sub';
+    if(!rows.length){
+      av.textContent = '❔'; n.textContent = 'Место свободно';
+      sub.textContent = 'Сыграй во всех режимах и займи его!'; box.onclick = null; box.style.cursor = 'default';
+    } else {
+      const r = rows[0];
+      av.textContent = r.av; n.textContent = r.name;
+      sub.textContent = 'Средний счёт: '+(r.score/7).toFixed(1)+' · режимов: '+r.n+'/7';
+      box.style.cursor = 'pointer'; box.onclick = ()=>openPlayer(r.uid, r.name, r.av);
+    }
+    avw.append(crown, av); info.append(t, n, sub); box.append(avw, info);
+  }catch(e){ box.innerHTML = ''; }
 }
 async function showTop(m){
   lbMode = m;
   $('lbTabs').innerHTML = '';
-  for(const [id,md] of Object.entries(MODES)){
+  const tabs = [['rating',{icon:'👑',name:'Рейтинг'}]].concat(Object.entries(MODES));
+  for(const [id,md] of tabs){
     const b = document.createElement('div'); b.className = 'tab'+(id===m?' on':''); b.textContent = md.icon+' '+md.name;
     b.onclick = ()=>showTop(id); $('lbTabs').appendChild(b);
   }
+  renderChampion();
   const box = $('lbList'); box.innerHTML = '<div class="panel-sub">Загрузка…</div>';
   try{
     const rows = await cachedTop(m);
     if(lbMode!==m) return;
     box.innerHTML = '';
-    if(!rows.length){ box.innerHTML = '<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'; return; }
+    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">Рейтинг дня — средний лучший счёт за сегодня по всем 7 режимам (несыгранный режим = 0). Сбрасывается каждый день.</div>');
+    if(!rows.length){ box.insertAdjacentHTML('beforeend','<div class="panel-sub">Пока никого. Стань первым! 🚀</div>'); return; }
     rows.forEach((r,i)=>{
       const d = document.createElement('div'); d.className = 'lb-row'+(gUser && r.uid===gUser.uid?' lb-me':'');
       const p = document.createElement('div'); p.className = 'lb-pos'; p.textContent = i+1;
       const n = document.createElement('div'); n.className = 'lb-name'; n.textContent = r.name;
-      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = r.score;
+      if(m==='rating'){ const sm = document.createElement('span'); sm.className = 'lb-sub'; sm.textContent = '  '+r.n+'/7'; n.appendChild(sm); }
+      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = m==='rating' ? (r.score/7).toFixed(1) : r.score;
       const av = document.createElement('div'); av.className = 'lb-av'; av.textContent = r.av;
       d.append(p,av,n,s);
       d.onclick = ()=>openPlayer(r.uid, r.name, r.av);
@@ -1357,18 +1467,18 @@ async function showTop(m){
 }
 function openTop(m){
   lbFrom = state==='over' ? 'over' : 'menu';
-  hide('menuScreen'); hide('overPanel'); show('lbPanel'); showTop(m||'classic');
+  hide('menuScreen'); hide('overPanel'); show('lbPanel'); showTop(m||'rating');
 }
 function closeTop(){ hide('lbPanel'); if(lbFrom==='over') show('overPanel'); else show('menuScreen'); }
 function setupLeaderboardUI(){
-  if(!LB_ON){ $('authBtn').style.display = 'none'; return; }
+  if(!LB_ON){ $('authBtn').style.display = 'none'; $('outBtn').style.display = 'none'; return; }
   $('topBtn').style.display = ''; $('overTopBtn').style.display = '';
 }
 
 // ══════════════ MAIN LOOP ══════════════
 function frame(ts){
-  const dt = Math.min((ts-lastTime)/1000,.05); lastTime = ts; T += dt;
-  if(state==='play') update(dt);
+  const raw = Math.max(0,(ts-lastTime)/1000), dt = Math.min(raw,.05); lastTime = ts; T += dt;
+  if(state==='play'){ stats.time += Math.min(raw,1); update(dt); }
   if(state==='play' || state==='pause') render(state==='pause'?0:dt);
   requestAnimationFrame(frame);
 }
