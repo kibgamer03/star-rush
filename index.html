@@ -649,7 +649,7 @@ function spawnInterval(){
 function pickType(){
   const w = {}; TYPES.forEach(t=>w[t.kind]=t.w);
   w.heart = mode==='infinite' ? (lives<5 ? 2 : 0) : (mode==='survival' ? 6 : 0);
-  if(mode==='blitz')    w.bomb = 25;
+  if(mode==='blitz'){ w.bomb = 25; w.clock = 0; }
   if(mode==='levels')   w.bomb = 8+currentLevel*2;
   if(mode==='boss')     w.bomb = 14;
   if(mode==='infinite'){ w.bomb = 10+infiniteSpeed*3; w.clock = 0; w.freeze = 0; }
@@ -711,7 +711,7 @@ function burst(x,y,color,n=14){
 }
 function popText(x,y,text,color){
   const d = document.createElement('div');
-  d.className = 'combo-popup'; d.textContent = text; d.style.left = x+'px'; d.style.top = y+'px';
+  d.className = o-popu; d.textContent = text; d.style.left = x+'px'; d.style.top = y+'px';
   if(color){ d.style.color = color; d.style.textShadow = '0 0 20px '+color; }
   document.body.appendChild(d); setTimeout(()=>d.remove(),900);
 }
