@@ -711,7 +711,7 @@ function burst(x,y,color,n=14){
 }
 function popText(x,y,text,color){
   const d = document.createElement('div');
-  d.className = o-popu; d.textContent = text; d.style.left = x+'px'; d.style.top = y+'px';
+  d.className = 'combo-popup'; d.textContent = text; d.style.left = x+'px'; d.style.top = y+'px';
   if(color){ d.style.color = color; d.style.textShadow = '0 0 20px '+color; }
   document.body.appendChild(d); setTimeout(()=>d.remove(),900);
 }
@@ -886,7 +886,7 @@ function endGame(won=false){
   submitted = false; $('lbStatus').textContent = '';
   hide('nickRow');
   if(cheat) $('lbStatus').textContent = tr('🚫 В топ не отправлено');
-  if(!cheat && score>0) noteDay(mode,score);
+  if(!cheat && score>0 && mode!=='zen') noteDay(mode,score);
   if(LB_ON && score>0 && !cheat){
     if(gUser) submitScore();
     else { show('nickRow'); $('lbStatus').textContent = tr('Войди через Google, чтобы попасть в топ'); }
@@ -1204,6 +1204,7 @@ async function cachedTop(m){
 }
 
 const MODE_IDS = Object.keys(MODES);
+const RATE_N = MODE_IDS.length-1;   // Zen не участвует в рейтинге дня
 function loadDay(){
   try{ const d = JSON.parse(localStorage.getItem('srDay')||'null'); if(d && d.d===dayKey()) return d; }catch(e){}
   return {d:dayKey(), m:{}};
@@ -1224,7 +1225,7 @@ async function pushRating(){
     } else if(g.status!==404) return;
     const fields = {name:{stringValue:playerName()}, av:{stringValue:prof.avatar}, t:{integerValue:String(Date.now())}};
     let sum = 0;
-    for(const id of MODE_IDS){ const v = Math.min(3000, mm[id]||0); fields['m_'+id] = {integerValue:String(v)}; sum += v; }
+    for(const id of MODE_IDS){ const v = id==='zen' ? 0 : Math.min(3000, mm[id]||0); fields['m_'+id] = {integerValue:String(v)}; sum += v; }
     fields.sum = {integerValue:String(sum)};
     const r = await fetch(url, {method:'PATCH', headers:h, body:JSON.stringify({fields})});
     if(r.ok) topCache = {};
@@ -1287,7 +1288,7 @@ async function fetchTop(m){
   return j.filter(x=>x.document).map(x=>{
     const F = x.document.fields;
     return {uid:x.document.name.split('/').pop(), av:(F.av&&F.av.stringValue)||'⭐', name:F.name.stringValue,
-            score:Number(F[f].integerValue), n:MODE_IDS.filter(id=>F['m_'+id] && Number(F['m_'+id].integerValue)>0).length};
+            score:Number(F[f].integerValue), n:MODE_IDS.filter(id=>id!=='zen' && F['m_'+id] && Number(F['m_'+id].integerValue)>0).length};
   });
 }
 async function renderChampion(){
@@ -1308,7 +1309,7 @@ async function renderChampion(){
     } else {
       const r = rows[0];
       setAv(av,r.av,42); n.textContent = r.name;
-      sub.textContent = tr('Средний счёт: ')+(r.score/MODE_IDS.length).toFixed(1)+tr(' · режимов: ')+r.n+'/'+MODE_IDS.length;
+      sub.textContent = tr('Средний счёт: ')+(r.score/RATE_N).toFixed(1)+tr(' · режимов: ')+r.n+'/'+RATE_N;
       box.style.cursor = 'pointer'; box.onclick = ()=>openPlayer(r.uid, r.name, r.av);
     }
     avw.append(crown, av); info.append(t, n, sub); box.append(avw, info);
@@ -1328,14 +1329,14 @@ async function showTop(m){
     const rows = await cachedTop(m);
     if(lbMode!==m) return;
     box.innerHTML = '';
-    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">'+tr('Рейтинг дня — средний лучший счёт за сегодня по всем')+' '+MODE_IDS.length+' '+tr('режимам (несыгранный режим = 0). Сбрасывается каждый день.')+'</div>');
+    if(m==='rating') box.insertAdjacentHTML('beforeend','<div class="panel-sub" style="font-size:11px">'+tr('Рейтинг дня — средний лучший счёт за сегодня по всем')+' '+RATE_N+' '+tr('режимам (несыгранный режим = 0). Сбрасывается каждый день.')+'</div>');
     if(!rows.length){ box.insertAdjacentHTML('beforeend','<div class="panel-sub">'+tr('Пока никого. Стань первым! 🚀')+'</div>'); return; }
     rows.forEach((r,i)=>{
       const d = document.createElement('div'); d.className = 'lb-row'+(gUser && r.uid===gUser.uid?' lb-me':'');
       const p = document.createElement('div'); p.className = 'lb-pos'; p.textContent = i+1;
       const n = document.createElement('div'); n.className = 'lb-name'; n.textContent = r.name;
-      if(m==='rating'){ const sm = document.createElement('span'); sm.className = 'lb-sub'; sm.textContent = '  '+r.n+'/'+MODE_IDS.length; n.appendChild(sm); }
-      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = m==='rating' ? (r.score/MODE_IDS.length).toFixed(1) : r.score;
+      if(m==='rating'){ const sm = document.createElement('span'); sm.className = 'lb-sub'; sm.textContent = '  '+r.n+'/'+RATE_N; n.appendChild(sm); }
+      const s = document.createElement('div'); s.className = 'lb-score'; s.textContent = m==='rating' ? (r.score/RATE_N).toFixed(1) : r.score;
       const av = document.createElement('div'); av.className = 'lb-av'; setAv(av,r.av,22);
       d.append(p,av,n,s);
       d.onclick = ()=>openPlayer(r.uid, r.name, r.av);
@@ -1384,4 +1385,4 @@ window.srAuth = {
 onAuthStateChanged(auth, u=>{ if(window.onSrAuth) window.onSrAuth(u); });
 </script>
 </body>
-    </html>
+</html>
