@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" id="metaTheme" content="#04020f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("srTheme")||"neon"}catch(e){}</script>
 <title>Star Rush — by Karimov</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&family=Inter:wght@400;600;800&family=Lora:wght@400;600;700&family=Caveat:wght@500;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -1364,6 +1368,7 @@ function frame(ts){
 }
 
 $('langRU').onclick = ()=>setLang('ru'); $('langEN').onclick = ()=>setLang('en');
+if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }
 refreshMute(); setupLeaderboardUI(); refreshNickBtn(); applyTheme(theme); setLang(lang); goMenu();
 requestAnimationFrame(frame);
 </script>
