@@ -648,7 +648,7 @@ function spawnInterval(){
 }
 function pickType(){
   const w = {}; TYPES.forEach(t=>w[t.kind]=t.w);
-  w.heart = (mode==='infinite'||mode==='survival') ? 6 : 0;
+  w.heart = mode==='infinite' ? (lives<5 ? 2 : 0) : (mode==='survival' ? 6 : 0);
   if(mode==='blitz')    w.bomb = 25;
   if(mode==='levels')   w.bomb = 8+currentLevel*2;
   if(mode==='boss')     w.bomb = 14;
