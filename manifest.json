@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Star Rush",
+  "short_name": "Star Rush",
+  "description": "Лови звёзды в 8 режимах: Classic, Levels, Infinite, Blitz, Boss Fight, Daily, Zen и Survival. Catch stars in 8 game modes.",
+  "lang": "ru",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#04020f",
+  "theme_color": "#04020f",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
