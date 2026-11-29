@@ -648,7 +648,7 @@ function spawnInterval(){
 }
 function pickType(){
   const w = {}; TYPES.forEach(t=>w[t.kind]=t.w);
-  w.heart = mode==='infinite' ? (lives<5 ? 2 : 0) : (mode==='survival' ? 6 : 0);
+  w.heart = mode==='infinite' ? (lives<5 ? 2 : 0) : (mode==='survival' ? 1 : 0);
   if(mode==='blitz'){ w.bomb = 25; w.clock = 0; }
   if(mode==='levels')   w.bomb = 8+currentLevel*2;
   if(mode==='boss')     w.bomb = 14;
@@ -902,8 +902,10 @@ function update(dt){
   }
   comboTimer -= dt;
   if(comboTimer<=0 && combo>1){ combo--; comboTimer = 1.5; }
-  spawnTimer -= dt;
-  if(spawnTimer<=0){ spawnObject(); spawnTimer = spawnInterval(); }
+  if(!frozen){
+    spawnTimer -= dt;
+    if(spawnTimer<=0){ spawnObject(); spawnTimer = spawnInterval(); }
+  }
   if(mode==='boss' && !boss){ bossCool -= dt; if(bossCool<=0) spawnBoss(); }
   for(let i=objects.length-1;i>=0;i--){
     const o = objects[i];
